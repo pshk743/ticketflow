@@ -1,0 +1,41 @@
+version: '3.8'
+
+services:
+
+  postgres-ticket:
+    image: postgres:17-alpine
+    container_name: ticketflow-postgres-ticket
+    environment:
+      POSTGRES_DB: ticketflow_ticket
+      POSTGRES_USER: uservnk
+      POSTGRES_PASSWORD: qwerty
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_ticket_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U uservnk -d ticketflow_ticket"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  ticket-service:
+    build:
+      context: ./ticket-service
+      dockerfile: Dockerfile
+    container_name: ticketflow-ticket-service
+    depends_on:
+      postgres-ticket:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-ticket:5432/ticketflow_ticket
+      SPRING_DATASOURCE_USERNAME: uservnk
+      SPRING_DATASOURCE_PASSWORD: qwerty
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+      SERVER_ERROR_INCLUDE_MESSAGE: always
+      SERVER_PORT: 8080
+    ports:
+      - "8080:8080"
+
+volumes:
+  postgres_ticket_data:
