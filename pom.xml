@@ -28,6 +28,7 @@
     <modules>
         <module>ticket-service</module>
         <module>payment-service</module>
+        <module>payment-processor</module>
     </modules>
 
     <dependencyManagement>
