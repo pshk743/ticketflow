@@ -1,0 +1,13 @@
+spring:
+  application:
+    name: payment-processor
+
+server:
+  port: 8082
+
+payment:
+  success-rate: 80
+
+logging:
+  level:
+    com.ticketflow: DEBUG

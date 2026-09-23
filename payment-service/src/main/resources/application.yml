@@ -1,1 +1,14 @@
-spring.application.name=payment-service
+spring:
+  application:
+    name: payment-service
+
+server:
+  port: 8081
+
+processor:
+  url: http://localhost:8082
+
+logging:
+  level:
+    com.ticketflow: DEBUG
+    org.springframework.cloud.openfeign: DEBUG
