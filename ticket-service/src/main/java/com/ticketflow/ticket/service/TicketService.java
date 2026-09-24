@@ -1,5 +1,8 @@
 package com.ticketflow.ticket.service;
 
+import com.ticketflow.ticket.client.PaymentClient;
+import com.ticketflow.ticket.dto.request.PaymentRequest;
+import com.ticketflow.ticket.dto.response.PaymentResponse;
 import com.ticketflow.ticket.dto.response.TicketResponse;
 import com.ticketflow.ticket.entity.TicketEntity;
 import com.ticketflow.ticket.enums.TicketEvent;
@@ -23,6 +26,7 @@ public class TicketService {
     private final TicketRepository ticketRepository;
     private final TicketStateMachine stateMachine;
     private final TicketMapper ticketMapper;
+    private final PaymentClient paymentClient;
 
     private static final int MINUTES_BEFORE_CONCERT = 10;
 
@@ -40,7 +44,7 @@ public class TicketService {
         ticketRepository.save(ticket);
 
         log.info("Reserved ticket {} for user {}", ticketId, userId);
-        return toResponse(ticket);
+        return ticketMapper.toResponse(ticket);
     }
 
     @Transactional
@@ -48,11 +52,28 @@ public class TicketService {
         TicketEntity ticket = ticketRepository.findByIdForUpdate(ticketId)
                 .orElseThrow(() -> new TicketNotFoundException(ticketId));
 
+        log.info("Processing payment for ticket {}", ticketId);
+
+        PaymentResponse paymentResponse = paymentClient.processPayment(
+            new PaymentRequest(
+                ticketId,
+                ticket.getPrice(),
+                "CARD"
+            )
+        );
+        
+        if (!paymentResponse.success()) {
+            log.error("Payment failed for ticket {}", ticketId);
+            throw new IllegalStateException("Payment processing failed");
+        }
+        
+        log.info("Payment successful: {}", paymentResponse.transactionId());
+        
         stateMachine.apply(ticket, TicketEvent.PAY);
         ticketRepository.save(ticket);
 
         log.info("Paid ticket {}", ticketId);
-        return toResponse(ticket);
+        return ticketMapper.toResponse(ticket);
     }
 
     @Transactional
@@ -68,20 +89,20 @@ public class TicketService {
         ticketRepository.save(ticket);
 
         log.info("Cancelled ticket {}", ticketId);
-        return toResponse(ticket);
+        return ticketMapper.toResponse(ticket);
     }
 
     @Transactional(readOnly = true)
     public TicketResponse getTicket(Long ticketId) {
         TicketEntity ticket = ticketRepository.findByIdWithConcert(ticketId)
                 .orElseThrow(() -> new TicketNotFoundException(ticketId));
-        return toResponse(ticket);
+        return ticketMapper.toResponse(ticket);
     }
 
     @Transactional(readOnly = true)
     public List<TicketResponse> getUserTickets(Long userId) {
         return ticketRepository.findByUserIdWithConcert(userId).stream()
-                .map(this::toResponse)
+                .map(ticketMapper::toResponse)
                 .toList();
     }
 
@@ -92,10 +113,6 @@ public class TicketService {
         LocalDateTime now = LocalDateTime.now();
         LocalDateTime cutoffTime = eventDate.minusMinutes(minutes);
         return now.isAfter(cutoffTime) && now.isBefore(eventDate);
-    }
-
-    private TicketResponse toResponse(TicketEntity ticket) {
-        return ticketMapper.toResponse(ticket);
     }
 
 }
