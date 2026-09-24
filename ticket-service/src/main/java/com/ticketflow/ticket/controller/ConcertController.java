@@ -1,5 +1,6 @@
 package com.ticketflow.ticket.controller;
 
+import com.ticketflow.ticket.dto.request.ConcertCreateRequest;
 import com.ticketflow.ticket.dto.request.GenerateTicketsRequest;
 import com.ticketflow.ticket.dto.response.ConcertResponse;
 import com.ticketflow.ticket.dto.response.SeatResponse;
@@ -8,7 +9,6 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
-import java.time.LocalDateTime;
 import java.util.List;
 
 @RestController
@@ -19,10 +19,8 @@ public class ConcertController {
     private final ConcertService concertService;
 
     @PostMapping
-    public ConcertResponse create(@RequestParam String name,
-                                  @RequestParam(required = false) String venue,
-                                  @RequestParam LocalDateTime eventDate) {
-        return concertService.createConcert(name, venue, eventDate);
+    public ConcertResponse create(@Valid @RequestBody ConcertCreateRequest request) {
+        return concertService.createConcert(request);
     }
 
     @PostMapping("/{id}/generate")

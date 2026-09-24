@@ -1,5 +1,6 @@
 package com.ticketflow.ticket.service;
 
+import com.ticketflow.ticket.dto.request.ConcertCreateRequest;
 import com.ticketflow.ticket.dto.request.GenerateTicketsRequest;
 import com.ticketflow.ticket.dto.response.ConcertResponse;
 import com.ticketflow.ticket.dto.response.SeatResponse;
@@ -7,6 +8,10 @@ import com.ticketflow.ticket.entity.ConcertEntity;
 import com.ticketflow.ticket.entity.TicketEntity;
 import com.ticketflow.ticket.enums.TicketState;
 import com.ticketflow.ticket.exception.ConcertNotFoundException;
+import com.ticketflow.ticket.factory.ConcertFactory;
+import com.ticketflow.ticket.factory.TicketFactory;
+import com.ticketflow.ticket.mapper.ConcertMapper;
+import com.ticketflow.ticket.mapper.SeatMapper;
 import com.ticketflow.ticket.repository.ConcertRepository;
 import com.ticketflow.ticket.repository.TicketRepository;
 import lombok.RequiredArgsConstructor;
@@ -15,7 +20,6 @@ import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -26,27 +30,20 @@ public class ConcertService {
 
     private final ConcertRepository concertRepository;
     private final TicketRepository ticketRepository;
+    private final ConcertMapper concertMapper;
+    private final SeatMapper seatMapper;
+    private final ConcertFactory concertFactory;
+    private final TicketFactory ticketFactory;
     
     private static final int MAX_TICKETS_PER_CONCERT = 100_000;
 
     @Transactional
-    public ConcertResponse createConcert(String name, String venue, LocalDateTime eventDate) {
-        ConcertEntity concert = new ConcertEntity();
-        concert.setName(name);
-        concert.setVenue(venue);
-        concert.setEventDate(eventDate);
-
+    public ConcertResponse createConcert(ConcertCreateRequest request) {
+        ConcertEntity concert = concertFactory.createConcert(request);
         ConcertEntity saved = concertRepository.save(concert);
         log.info("Created concert {} — {}", saved.getId(), saved.getName());
         
-        return new ConcertResponse(
-                saved.getId(),
-                saved.getName(),
-                saved.getVenue(),
-                saved.getEventDate(),
-                saved.getViews(),
-                0L
-        );
+        return concertMapper.toResponse(saved, 0);
     }
 
     @Transactional
@@ -74,14 +71,7 @@ public class ConcertService {
         List<TicketEntity> tickets = new ArrayList<>();
         for (int row = 1; row <= request.rows(); row++) {
             for (int seat = 1; seat <= request.seatsInRow(); seat++) {
-                TicketEntity ticket = new TicketEntity();
-                ticket.setConcert(concert);
-                ticket.setSector(request.sector());
-                ticket.setRowNumber(row);
-                ticket.setSeatInRow(seat);
-                ticket.setSeatNumber(request.sector() + "-" + row + "-" + seat);
-                ticket.setPrice(request.price());
-                ticket.setStatus(TicketState.AVAILABLE);
+                TicketEntity ticket = ticketFactory.createTicket(concert, request, row, seat);
                 tickets.add(ticket);
             }
         }
@@ -105,12 +95,7 @@ public class ConcertService {
         return ticketRepository
                 .findByConcertIdOrderBySectorAscRowNumberAscSeatInRowAsc(concertId)
                 .stream()
-                .map(t -> new SeatResponse(
-                        t.getId(),
-                        t.getSector(),
-                        t.getRowNumber(),
-                        t.getSeatInRow(),
-                        t.getStatus()))
+                .map(seatMapper::toResponse)
                 .toList();
     }
 
@@ -122,14 +107,7 @@ public class ConcertService {
         long available = ticketRepository
                 .countByConcertIdAndStatus(concertId, TicketState.AVAILABLE);
 
-        return new ConcertResponse(
-                concert.getId(),
-                concert.getName(),
-                concert.getVenue(),
-                concert.getEventDate(),
-                concert.getViews(),
-                available
-        );
+        return concertMapper.toResponse(concert, available);
     }
 
     @Transactional
