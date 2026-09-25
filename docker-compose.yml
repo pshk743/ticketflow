@@ -1,41 +1,72 @@
-version: '3.8'
-
 services:
-
   postgres-ticket:
     image: postgres:17-alpine
-    container_name: ticketflow-postgres-ticket
     environment:
       POSTGRES_DB: ticketflow_ticket
       POSTGRES_USER: uservnk
       POSTGRES_PASSWORD: qwerty
     ports:
       - "5432:5432"
-    volumes:
-      - postgres_ticket_data:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U uservnk -d ticketflow_ticket"]
-      interval: 5s
-      timeout: 5s
-      retries: 10
+    networks:
+      - ticketflow-network
+
+  postgres-payment:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ticketflow_payment
+      POSTGRES_USER: uservnk
+      POSTGRES_PASSWORD: qwerty
+    ports:
+      - "5433:5432"
+    networks:
+      - ticketflow-network
+
+  payment-processor:
+    build:
+      context: ./payment-processor
+      dockerfile: Dockerfile
+    ports:
+      - "8082:8082"
+    environment:
+      SERVER_PORT: 8082
+      PAYMENT_SUCCESS_RATE: 80
+    networks:
+      - ticketflow-network
+
+  payment-service:
+    build:
+      context: ./payment-service
+      dockerfile: Dockerfile
+    ports:
+      - "8081:8081"
+    depends_on:
+      - postgres-payment
+      - payment-processor
+    environment:
+      SERVER_PORT: 8081
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-payment:5432/ticketflow_payment
+      SPRING_DATASOURCE_USERNAME: uservnk
+      SPRING_DATASOURCE_PASSWORD: qwerty
+      PROCESSOR_URL: http://payment-processor:8082
+    networks:
+      - ticketflow-network
 
   ticket-service:
     build:
       context: ./ticket-service
       dockerfile: Dockerfile
-    container_name: ticketflow-ticket-service
+    ports:
+      - "8080:8080"
     depends_on:
-      postgres-ticket:
-        condition: service_healthy
+      - postgres-ticket
     environment:
+      SERVER_PORT: 8080
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-ticket:5432/ticketflow_ticket
       SPRING_DATASOURCE_USERNAME: uservnk
       SPRING_DATASOURCE_PASSWORD: qwerty
-      SPRING_JPA_HIBERNATE_DDL_AUTO: update
-      SERVER_ERROR_INCLUDE_MESSAGE: always
-      SERVER_PORT: 8080
-    ports:
-      - "8080:8080"
+    networks:
+      - ticketflow-network
 
-volumes:
-  postgres_ticket_data:
+networks:
+  ticketflow-network:
+    driver: bridge

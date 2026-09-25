@@ -2,8 +2,30 @@ spring:
   application:
     name: payment-service
 
+  datasource:
+    url: jdbc:postgresql://postgres-payment:5432/ticketflow_payment
+    username: uservnk
+    password: qwerty
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+    show-sql: false
+
 server:
   port: 8081
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+  api-docs:
+    path: /v3/api-docs
 
 processor:
   url: http://localhost:8082
