@@ -1,16 +1,20 @@
 package com.ticketflow.payment.mapper;
 
-import com.ticketflow.payment.dto.response.ProcessorPaymentResponse;
-import com.ticketflow.payment.dto.response.PaymentResponse;
+import com.ticketflow.payment.dto.response.TransactionResponse;
+import com.ticketflow.payment.model.Transaction;
 import org.springframework.stereotype.Component;
 
 @Component
 public class PaymentMapper {
 
-    public PaymentResponse toResponse(ProcessorPaymentResponse processorResponse) {
-        return new PaymentResponse(
-            processorResponse.success(),
-            processorResponse.transactionId()
+    public TransactionResponse toTransactionResponse(Transaction transaction) {
+        return new TransactionResponse(
+                transaction.getTicketId(),
+                transaction.getAmount(),
+                transaction.getPaymentMethod(),
+                transaction.isSuccess(),
+                transaction.getTransactionId(),
+                transaction.getCreatedAt()
         );
     }
 }
