@@ -2,71 +2,136 @@ services:
   postgres-ticket:
     image: postgres:17-alpine
     environment:
-      POSTGRES_DB: ticketflow_ticket
+      POSTGRES_DB: ticket_db
       POSTGRES_USER: uservnk
       POSTGRES_PASSWORD: qwerty
+      POSTGRES_INITDB_ARGS: -c max_connections=200
     ports:
       - "5432:5432"
     networks:
       - ticketflow-network
+    volumes:
+      - postgres_ticket_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U uservnk -d ticket_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
   postgres-payment:
     image: postgres:17-alpine
     environment:
-      POSTGRES_DB: ticketflow_payment
+      POSTGRES_DB: payment_db
       POSTGRES_USER: uservnk
       POSTGRES_PASSWORD: qwerty
+      POSTGRES_INITDB_ARGS: -c max_connections=200
     ports:
       - "5433:5432"
     networks:
       - ticketflow-network
+    volumes:
+      - postgres_payment_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U uservnk -d payment_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
-  payment-processor:
-    build:
-      context: ./payment-processor
-      dockerfile: Dockerfile
-    ports:
-      - "8082:8082"
+  postgres-user:
+    image: postgres:17-alpine
     environment:
-      SERVER_PORT: 8082
-      PAYMENT_SUCCESS_RATE: 80
+      POSTGRES_DB: user_db
+      POSTGRES_USER: uservnk
+      POSTGRES_PASSWORD: qwerty
+      POSTGRES_INITDB_ARGS: -c max_connections=200
+    ports:
+      - "5434:5432"
     networks:
       - ticketflow-network
+    volumes:
+      - postgres_user_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U uservnk -d user_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
-  payment-service:
+  user-service:
     build:
-      context: ./payment-service
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: ./user/Dockerfile
     ports:
-      - "8081:8081"
+      - "8080:8080"
     depends_on:
-      - postgres-payment
-      - payment-processor
+      postgres-user:
+        condition: service_healthy
     environment:
-      SERVER_PORT: 8081
-      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-payment:5432/ticketflow_payment
+      SERVER_PORT: 8080
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-user:5432/user_db
       SPRING_DATASOURCE_USERNAME: uservnk
       SPRING_DATASOURCE_PASSWORD: qwerty
-      PROCESSOR_URL: http://payment-processor:8082
+      JWT_SECRET: your-super-secret-key-make-it-long-at-least-256-bits
     networks:
       - ticketflow-network
 
   ticket-service:
     build:
-      context: ./ticket-service
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: ./ticket/Dockerfile
     ports:
-      - "8080:8080"
+      - "8081:8081"
     depends_on:
-      - postgres-ticket
+      postgres-ticket:
+        condition: service_healthy
     environment:
-      SERVER_PORT: 8080
-      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-ticket:5432/ticketflow_ticket
+      SERVER_PORT: 8081
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-ticket:5432/ticket_db
       SPRING_DATASOURCE_USERNAME: uservnk
       SPRING_DATASOURCE_PASSWORD: qwerty
+      FEIGN_TICKET_URL: http://ticket-service:8081
+    networks:
+      - ticketflow-network
+
+  payment-service:
+    build:
+      context: .
+      dockerfile: ./payment/Dockerfile
+    ports:
+      - "8082:8082"
+    depends_on:
+      postgres-payment:
+        condition: service_healthy
+      payment-processor-service:
+        condition: service_started
+      ticket-service:
+        condition: service_started
+    environment:
+      SERVER_PORT: 8082
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-payment:5432/payment_db
+      SPRING_DATASOURCE_USERNAME: uservnk
+      SPRING_DATASOURCE_PASSWORD: qwerty
+      FEIGN_PROCESSOR_URL: http://payment-processor-service:8083
+      FEIGN_TICKET_URL: http://ticket-service:8081
+    networks:
+      - ticketflow-network
+
+  payment-processor-service:
+    build:
+      context: .
+      dockerfile: ./payment-processor/Dockerfile
+    ports:
+      - "8083:8083"
+    environment:
+      SERVER_PORT: 8083
+      PAYMENT_SUCCESS_RATE: 90
     networks:
       - ticketflow-network
 
 networks:
   ticketflow-network:
     driver: bridge
+
+volumes:
+  postgres_ticket_data:
+  postgres_payment_data:
+  postgres_user_data:

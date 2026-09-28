@@ -1,0 +1,11 @@
+server:
+  port: ${SERVER_PORT:8083}
+
+spring:
+  application:
+    name: payment-processor-service
+
+logging:
+  level:
+    root: INFO
+    com.ticketflow: DEBUG

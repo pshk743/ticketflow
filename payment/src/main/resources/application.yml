@@ -1,0 +1,41 @@
+spring:
+  application:
+    name: payment-service
+
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/payment_db}
+    username: ${SPRING_DATASOURCE_USERNAME:uservnk}
+    password: ${SPRING_DATASOURCE_PASSWORD:qwerty}
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+    show-sql: false
+
+server:
+  port: ${SERVER_PORT:8082}
+
+feign:
+  payment:
+    url: ${FEIGN_PAYMENT_URL:http://localhost:8082}
+  processor:
+    url: ${FEIGN_PROCESSOR_URL:http://localhost:8083}
+  ticket:
+    url: ${FEIGN_TICKET_URL:http://localhost:8081}
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+  api-docs:
+    path: /v3/api-docs
+
+logging:
+  level:
+    com.ticketflow: DEBUG
+    org.springframework.cloud.openfeign: DEBUG

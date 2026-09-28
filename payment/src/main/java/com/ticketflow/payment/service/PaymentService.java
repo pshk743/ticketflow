@@ -1,0 +1,112 @@
+package com.ticketflow.payment.service;
+
+import com.ticketflow.processor.api.client.ProcessorClient;
+import com.ticketflow.processor.api.dto.request.ProcessPaymentRequest;
+import com.ticketflow.processor.api.dto.response.ProcessPaymentResponse;
+import com.ticketflow.ticket.api.client.TicketClient;
+import com.ticketflow.ticket.api.dto.response.TicketResponse;
+import com.ticketflow.payment.dto.response.PaymentResponse;
+import com.ticketflow.payment.dto.response.TransactionResponse;
+import com.ticketflow.payment.mapper.PaymentMapper;
+import com.ticketflow.payment.model.Transaction;
+import com.ticketflow.payment.repository.TransactionRepository;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.util.List;
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class PaymentService {
+
+    private final ProcessorClient processorClient;
+    private final TicketClient ticketClient;
+    private final PaymentMapper paymentMapper;
+    private final TransactionRepository transactionRepository;
+
+    @Transactional
+    public PaymentResponse processPayment(Long ticketId, BigDecimal amount, String method) {
+        log.info("Payment Service: Processing payment for ticket {} - amount: {} {}", ticketId, amount, method);
+
+        try {
+            log.info("Checking ticket {} through Ticket Service...", ticketId);
+            TicketResponse ticket = ticketClient.getTicket(ticketId);
+            
+            if (!"RESERVED".equals(ticket.status())) {
+                throw new IllegalStateException("Ticket must be reserved first. Current status: " + ticket.status());
+            }
+
+            if (!ticket.price().equals(amount)) {
+                throw new IllegalArgumentException("Amount mismatch. Expected: " + ticket.price() + ", received: " + amount);
+            }
+            
+            log.info("Ticket validation successful. Price: {}, Status: {}", ticket.price(), ticket.status());
+
+            ProcessPaymentRequest processorRequest = new ProcessPaymentRequest(ticketId, amount, method);
+            
+            log.info("Sending request to Payment Processor...");
+            ProcessPaymentResponse response = processorClient.processPayment(processorRequest);
+
+            log.info("Payment response - success: {}, txId: {}", response.success(), response.transactionId());
+
+            if (response.success()) {
+                log.info("Payment successful, updating ticket status to PAID...");
+                ticketClient.payForTicket(ticketId);
+                log.info("Ticket {} status updated to PAID", ticketId);
+            }
+
+            Transaction transaction = toSuccessTransaction(ticketId, amount, method, response);
+            transactionRepository.save(transaction);
+            log.info("Transaction saved to database: {}", transaction.getId());
+            
+            return paymentMapper.toPaymentResponse(transaction);
+            
+        } catch (Exception e) {
+            log.error("ERROR processing payment: {}", e.getMessage(), e);
+
+            Transaction failedTransaction = toFailedTransaction(ticketId, amount, method);
+            transactionRepository.save(failedTransaction);
+            
+            return paymentMapper.toPaymentResponse(failedTransaction);
+        }
+    }
+
+    @Transactional(readOnly = true)
+    public List<TransactionResponse> getAllTransactions() {
+        return transactionRepository.findAllOrderByCreatedAtDesc().stream()
+            .map(paymentMapper::toTransactionResponse)
+            .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public PaymentResponse getPaymentById(Long id) {
+        log.info("Fetching payment with id: {}", id);
+        Transaction transaction = transactionRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Payment not found with id: " + id));
+        return paymentMapper.toPaymentResponse(transaction);
+    }
+
+    private Transaction toSuccessTransaction(Long ticketId, BigDecimal amount, String method, ProcessPaymentResponse response) {
+        return Transaction.builder()
+            .ticketId(ticketId)
+            .amount(amount)
+            .paymentMethod(method)
+            .success(response.success())
+            .transactionId(response.transactionId())
+            .build();
+    }
+
+    private Transaction toFailedTransaction(Long ticketId, BigDecimal amount, String method) {
+        return Transaction.builder()
+            .ticketId(ticketId)
+            .amount(amount)
+            .paymentMethod(method)
+            .success(false)
+            .transactionId("FAILED-" + System.currentTimeMillis())
+            .build();
+    }
+}
