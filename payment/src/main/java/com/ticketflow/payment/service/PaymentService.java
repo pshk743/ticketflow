@@ -8,7 +8,7 @@ import com.ticketflow.ticket.api.dto.response.TicketResponse;
 import com.ticketflow.payment.dto.response.PaymentResponse;
 import com.ticketflow.payment.dto.response.TransactionResponse;
 import com.ticketflow.payment.mapper.PaymentMapper;
-import com.ticketflow.payment.model.Transaction;
+import com.ticketflow.payment.entity.TransactionEntity;
 import com.ticketflow.payment.repository.TransactionRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -59,7 +59,7 @@ public class PaymentService {
                 log.info("Ticket {} status updated to PAID", ticketId);
             }
 
-            Transaction transaction = toSuccessTransaction(ticketId, amount, method, response);
+            TransactionEntity transaction = toSuccessTransaction(ticketId, amount, method, response);
             transactionRepository.save(transaction);
             log.info("Transaction saved to database: {}", transaction.getId());
             
@@ -68,7 +68,7 @@ public class PaymentService {
         } catch (Exception e) {
             log.error("ERROR processing payment: {}", e.getMessage(), e);
 
-            Transaction failedTransaction = toFailedTransaction(ticketId, amount, method);
+            TransactionEntity failedTransaction = toFailedTransaction(ticketId, amount, method);
             transactionRepository.save(failedTransaction);
             
             return paymentMapper.toPaymentResponse(failedTransaction);
@@ -85,13 +85,13 @@ public class PaymentService {
     @Transactional(readOnly = true)
     public PaymentResponse getPaymentById(Long id) {
         log.info("Fetching payment with id: {}", id);
-        Transaction transaction = transactionRepository.findById(id)
+        TransactionEntity transaction = transactionRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Payment not found with id: " + id));
         return paymentMapper.toPaymentResponse(transaction);
     }
 
-    private Transaction toSuccessTransaction(Long ticketId, BigDecimal amount, String method, ProcessPaymentResponse response) {
-        return Transaction.builder()
+    private TransactionEntity toSuccessTransaction(Long ticketId, BigDecimal amount, String method, ProcessPaymentResponse response) {
+        return TransactionEntity.builder()
             .ticketId(ticketId)
             .amount(amount)
             .paymentMethod(method)
@@ -100,8 +100,8 @@ public class PaymentService {
             .build();
     }
 
-    private Transaction toFailedTransaction(Long ticketId, BigDecimal amount, String method) {
-        return Transaction.builder()
+    private TransactionEntity toFailedTransaction(Long ticketId, BigDecimal amount, String method) {
+        return TransactionEntity.builder()
             .ticketId(ticketId)
             .amount(amount)
             .paymentMethod(method)

@@ -1,4 +1,4 @@
-package com.ticketflow.payment.model;
+package com.ticketflow.payment.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
@@ -7,11 +7,11 @@ import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "transactions")
-@Data
+@Getter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class Transaction {
+public class TransactionEntity {
     
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -40,3 +40,4 @@ public class Transaction {
         createdAt = LocalDateTime.now();
     }
 }
+

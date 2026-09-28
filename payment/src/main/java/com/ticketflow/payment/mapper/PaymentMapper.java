@@ -2,13 +2,13 @@ package com.ticketflow.payment.mapper;
 
 import com.ticketflow.payment.dto.response.PaymentResponse;
 import com.ticketflow.payment.dto.response.TransactionResponse;
-import com.ticketflow.payment.model.Transaction;
+import com.ticketflow.payment.entity.TransactionEntity;
 import org.springframework.stereotype.Component;
 
 @Component
 public class PaymentMapper {
 
-    public TransactionResponse toTransactionResponse(Transaction transaction) {
+    public TransactionResponse toTransactionResponse(TransactionEntity transaction) {
         return new TransactionResponse(
                 transaction.getTicketId(),
                 transaction.getAmount(),
@@ -19,7 +19,7 @@ public class PaymentMapper {
         );
     }
 
-    public PaymentResponse toPaymentResponse(Transaction transaction) {
+    public PaymentResponse toPaymentResponse(TransactionEntity transaction) {
         return new PaymentResponse(
                 transaction.getId(),
                 transaction.getTicketId(),
