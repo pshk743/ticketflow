@@ -1,7 +1,8 @@
 package com.ticketflow.user.controller;
 
 import com.ticketflow.user.dto.request.UpdateUserRequest;
-import com.ticketflow.user.dto.response.*;
+import com.ticketflow.user.dto.response.UserListResponse;
+import com.ticketflow.user.dto.response.UserResponse;
 import com.ticketflow.user.service.UserService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

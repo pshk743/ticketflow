@@ -40,4 +40,3 @@ public class TransactionEntity {
         createdAt = LocalDateTime.now();
     }
 }
-

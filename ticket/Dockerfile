@@ -3,8 +3,7 @@ WORKDIR /app
 
 COPY pom.xml .
 COPY ticket ./ticket/
-COPY payment/pom.xml ./payment/
-COPY payment/src ./payment/src/
+COPY payment ./payment/
 COPY payment-processor ./payment-processor/
 COPY user ./user/
 

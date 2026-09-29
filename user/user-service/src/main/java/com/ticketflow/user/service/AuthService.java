@@ -3,11 +3,11 @@ package com.ticketflow.user.service;
 import com.ticketflow.user.dto.request.LoginRequest;
 import com.ticketflow.user.dto.request.RegisterRequest;
 import com.ticketflow.user.dto.response.LoginResponse;
-import com.ticketflow.user.dto.response.UserResponse;
+import com.ticketflow.user.dto.response.RegisterResponse;
 import com.ticketflow.user.dto.response.JwtTokenPairResponse;
 import com.ticketflow.user.entity.UserEntity;
 import com.ticketflow.user.factory.UserFactory;
-import com.ticketflow.user.mapper.UserResponseMapper;
+import com.ticketflow.user.mapper.RegisterResponseMapper;
 import com.ticketflow.user.mapper.LoginResponseMapper;
 import com.ticketflow.user.mapper.JwtTokenMapper;
 import com.ticketflow.user.repository.UserRepository;
@@ -25,12 +25,12 @@ public class AuthService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final UserFactory userFactory;
-    private final UserResponseMapper userResponseMapper;
+    private final RegisterResponseMapper registerResponseMapper;
     private final LoginResponseMapper loginResponseMapper;
     private final JwtTokenMapper jwtTokenMapper;
     
     @Transactional
-    public UserResponse register(RegisterRequest request) {
+    public RegisterResponse register(RegisterRequest request) {
         if (userRepository.findByUsername(request.username()).isPresent()) {
             log.warn("Username already exists: {}", request.username());
             throw new IllegalArgumentException("Username already registered");
@@ -44,7 +44,7 @@ public class AuthService {
         UserEntity user = userFactory.createUser(request);
         UserEntity saved = userRepository.save(user);
         log.info("User registered: {}", request.username());
-        return userResponseMapper.toUserResponse(saved);
+        return registerResponseMapper.toRegisterResponse(saved);
     }
     
     @Transactional
