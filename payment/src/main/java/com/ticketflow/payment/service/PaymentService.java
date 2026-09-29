@@ -42,7 +42,7 @@ public class PaymentService {
                 throw new IllegalStateException("Ticket must be reserved first. Current status: " + ticket.status());
             }
 
-            if (!ticket.price().equals(amount)) {
+            if (ticket.price().compareTo(amount) != 0) {
                 throw new IllegalArgumentException("Amount mismatch. Expected: " + ticket.price() + ", received: " + amount);
             }
             

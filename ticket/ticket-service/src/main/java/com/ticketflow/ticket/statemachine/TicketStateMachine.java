@@ -44,7 +44,7 @@ public class TicketStateMachine {
     private void applySideEffects(TicketEntity ticket, TicketEvent event) {
         switch (event) {
             case RESERVE -> {
-                ticket.setReservedUntil(LocalDateTime.now().plusSeconds(10));
+                ticket.setReservedUntil(LocalDateTime.now().plusSeconds(60));
             }
             case PAY -> {
                 ticket.setReservedUntil(null);
