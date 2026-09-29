@@ -7,7 +7,8 @@ import com.ticketflow.ticket.api.client.TicketClient;
 import com.ticketflow.ticket.api.dto.response.TicketResponse;
 import com.ticketflow.payment.dto.response.PaymentResponse;
 import com.ticketflow.payment.dto.response.TransactionResponse;
-import com.ticketflow.payment.mapper.PaymentMapper;
+import com.ticketflow.payment.mapper.TransactionResponseMapper;
+import com.ticketflow.payment.mapper.PaymentResponseMapper;
 import com.ticketflow.payment.entity.TransactionEntity;
 import com.ticketflow.payment.repository.TransactionRepository;
 import lombok.RequiredArgsConstructor;
@@ -25,7 +26,8 @@ public class PaymentService {
 
     private final ProcessorClient processorClient;
     private final TicketClient ticketClient;
-    private final PaymentMapper paymentMapper;
+    private final TransactionResponseMapper transactionResponseMapper;
+    private final PaymentResponseMapper paymentResponseMapper;
     private final TransactionRepository transactionRepository;
 
     @Transactional
@@ -63,7 +65,7 @@ public class PaymentService {
             transactionRepository.save(transaction);
             log.info("Transaction saved to database: {}", transaction.getId());
             
-            return paymentMapper.toPaymentResponse(transaction);
+            return paymentResponseMapper.toPaymentResponse(transaction);
             
         } catch (Exception e) {
             log.error("ERROR processing payment: {}", e.getMessage(), e);
@@ -71,14 +73,14 @@ public class PaymentService {
             TransactionEntity failedTransaction = toFailedTransaction(ticketId, amount, method);
             transactionRepository.save(failedTransaction);
             
-            return paymentMapper.toPaymentResponse(failedTransaction);
+            return paymentResponseMapper.toPaymentResponse(failedTransaction);
         }
     }
 
     @Transactional(readOnly = true)
     public List<TransactionResponse> getAllTransactions() {
         return transactionRepository.findAllOrderByCreatedAtDesc().stream()
-            .map(paymentMapper::toTransactionResponse)
+            .map(transactionResponseMapper::toTransactionResponse)
             .toList();
     }
 
@@ -87,7 +89,7 @@ public class PaymentService {
         log.info("Fetching payment with id: {}", id);
         TransactionEntity transaction = transactionRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Payment not found with id: " + id));
-        return paymentMapper.toPaymentResponse(transaction);
+        return paymentResponseMapper.toPaymentResponse(transaction);
     }
 
     private TransactionEntity toSuccessTransaction(Long ticketId, BigDecimal amount, String method, ProcessPaymentResponse response) {
