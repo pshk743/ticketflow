@@ -11,6 +11,8 @@ import com.ticketflow.ticket.mapper.ReservationMapper;
 import com.ticketflow.ticket.mapper.TicketMapper;
 import com.ticketflow.ticket.repository.TicketRepository;
 import com.ticketflow.ticket.statemachine.TicketStateMachine;
+import com.ticketflow.user.client.UserClient;
+import com.ticketflow.user.dto.response.UserResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -27,11 +29,20 @@ public class TicketService {
     private final TicketStateMachine stateMachine;
     private final TicketMapper ticketMapper;
     private final ReservationMapper reservationMapper;
+    private final UserClient userClient;
 
     private static final int MINUTES_BEFORE_CONCERT = 10;
 
     @Transactional
     public ReservationResponse reserve(Long ticketId, ReserveTicketRequest request) {
+        log.info("Attempting to reserve ticket {} for user {}", ticketId, request.userId());
+
+        UserResponse user = userClient.getUserById(request.userId());
+        if (user == null) {
+            throw new IllegalStateException("User not found: " + request.userId());
+        }
+        log.info("User validation successful: {}", user.username());
+        
         TicketEntity ticket = ticketRepository.findByIdForUpdate(ticketId)
                 .orElseThrow(() -> new TicketNotFoundException(ticketId));
 

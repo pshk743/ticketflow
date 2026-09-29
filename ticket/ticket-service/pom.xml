@@ -24,6 +24,12 @@
     <dependencies>
         <dependency>
             <groupId>com.ticketflow</groupId>
+            <artifactId>user-api</artifactId>
+            <version>${project.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>com.ticketflow</groupId>
             <artifactId>ticket-api</artifactId>
             <version>${project.version}</version>
         </dependency>

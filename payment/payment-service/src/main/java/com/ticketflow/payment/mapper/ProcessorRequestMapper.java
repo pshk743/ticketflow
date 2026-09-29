@@ -1,0 +1,17 @@
+package com.ticketflow.payment.mapper;
+
+import com.ticketflow.payment.dto.request.PaymentProcessRequest;
+import com.ticketflow.processor.api.dto.request.ProcessPaymentRequest;
+import org.springframework.stereotype.Component;
+
+@Component
+public class ProcessorRequestMapper {
+
+    public ProcessPaymentRequest toProcessorRequest(PaymentProcessRequest request) {
+        return new ProcessPaymentRequest(
+            request.ticketId(),
+            request.amount(),
+            request.paymentMethod()
+        );
+    }
+}

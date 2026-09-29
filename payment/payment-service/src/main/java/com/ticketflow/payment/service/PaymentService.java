@@ -5,10 +5,14 @@ import com.ticketflow.processor.api.dto.request.ProcessPaymentRequest;
 import com.ticketflow.processor.api.dto.response.ProcessPaymentResponse;
 import com.ticketflow.ticket.api.client.TicketClient;
 import com.ticketflow.ticket.api.dto.response.TicketResponse;
+import com.ticketflow.user.client.UserClient;
+import com.ticketflow.user.dto.response.UserResponse;
+import com.ticketflow.payment.dto.request.PaymentProcessRequest;
 import com.ticketflow.payment.dto.response.PaymentResponse;
 import com.ticketflow.payment.dto.response.TransactionResponse;
 import com.ticketflow.payment.mapper.TransactionResponseMapper;
 import com.ticketflow.payment.mapper.PaymentResponseMapper;
+import com.ticketflow.payment.mapper.ProcessorRequestMapper;
 import com.ticketflow.payment.entity.TransactionEntity;
 import com.ticketflow.payment.repository.TransactionRepository;
 import lombok.RequiredArgsConstructor;
@@ -26,29 +30,39 @@ public class PaymentService {
 
     private final ProcessorClient processorClient;
     private final TicketClient ticketClient;
+    private final UserClient userClient;
     private final TransactionResponseMapper transactionResponseMapper;
     private final PaymentResponseMapper paymentResponseMapper;
+    private final ProcessorRequestMapper processorRequestMapper;
     private final TransactionRepository transactionRepository;
 
     @Transactional
-    public PaymentResponse processPayment(Long ticketId, BigDecimal amount, String method) {
-        log.info("Payment Service: Processing payment for ticket {} - amount: {} {}", ticketId, amount, method);
+    public PaymentResponse processPayment(PaymentProcessRequest request) {
+        log.info("Payment Service: Processing payment for user {} - ticket {} - amount: {} {}", 
+            request.userId(), request.ticketId(), request.amount(), request.paymentMethod());
 
         try {
-            log.info("Checking ticket {} through Ticket Service...", ticketId);
-            TicketResponse ticket = ticketClient.getTicket(ticketId);
+            log.info("Validating user {} through User Service...", request.userId());
+            UserResponse user = userClient.getUserById(request.userId());
+            if (user == null) {
+                throw new IllegalStateException("User not found: " + request.userId());
+            }
+            log.info("User validation successful: {}", user.username());
+
+            log.info("Checking ticket {} through Ticket Service...", request.ticketId());
+            TicketResponse ticket = ticketClient.getTicket(request.ticketId());
             
             if (!"RESERVED".equals(ticket.status())) {
                 throw new IllegalStateException("Ticket must be reserved first. Current status: " + ticket.status());
             }
 
-            if (ticket.price().compareTo(amount) != 0) {
-                throw new IllegalArgumentException("Amount mismatch. Expected: " + ticket.price() + ", received: " + amount);
+            if (ticket.price().compareTo(request.amount()) != 0) {
+                throw new IllegalArgumentException("Amount mismatch. Expected: " + ticket.price() + ", received: " + request.amount());
             }
             
             log.info("Ticket validation successful. Price: {}, Status: {}", ticket.price(), ticket.status());
 
-            ProcessPaymentRequest processorRequest = new ProcessPaymentRequest(ticketId, amount, method);
+            ProcessPaymentRequest processorRequest = processorRequestMapper.toProcessorRequest(request);
             
             log.info("Sending request to Payment Processor...");
             ProcessPaymentResponse response = processorClient.processPayment(processorRequest);
@@ -57,11 +71,11 @@ public class PaymentService {
 
             if (response.success()) {
                 log.info("Payment successful, updating ticket status to PAID...");
-                ticketClient.payForTicket(ticketId);
-                log.info("Ticket {} status updated to PAID", ticketId);
+                ticketClient.payForTicket(request.ticketId());
+                log.info("Ticket {} status updated to PAID", request.ticketId());
             }
 
-            TransactionEntity transaction = toSuccessTransaction(ticketId, amount, method, response);
+            TransactionEntity transaction = toSuccessTransaction(request, response);
             transactionRepository.save(transaction);
             log.info("Transaction saved to database: {}", transaction.getId());
             
@@ -70,7 +84,7 @@ public class PaymentService {
         } catch (Exception e) {
             log.error("ERROR processing payment: {}", e.getMessage(), e);
 
-            TransactionEntity failedTransaction = toFailedTransaction(ticketId, amount, method);
+            TransactionEntity failedTransaction = toFailedTransaction(request);
             transactionRepository.save(failedTransaction);
             
             return paymentResponseMapper.toPaymentResponse(failedTransaction);
@@ -92,21 +106,23 @@ public class PaymentService {
         return paymentResponseMapper.toPaymentResponse(transaction);
     }
 
-    private TransactionEntity toSuccessTransaction(Long ticketId, BigDecimal amount, String method, ProcessPaymentResponse response) {
+    private TransactionEntity toSuccessTransaction(PaymentProcessRequest request, ProcessPaymentResponse response) {
         return TransactionEntity.builder()
-            .ticketId(ticketId)
-            .amount(amount)
-            .paymentMethod(method)
+            .userId(request.userId())
+            .ticketId(request.ticketId())
+            .amount(request.amount())
+            .paymentMethod(request.paymentMethod())
             .success(response.success())
             .transactionId(response.transactionId())
             .build();
     }
 
-    private TransactionEntity toFailedTransaction(Long ticketId, BigDecimal amount, String method) {
+    private TransactionEntity toFailedTransaction(PaymentProcessRequest request) {
         return TransactionEntity.builder()
-            .ticketId(ticketId)
-            .amount(amount)
-            .paymentMethod(method)
+            .userId(request.userId())
+            .ticketId(request.ticketId())
+            .amount(request.amount())
+            .paymentMethod(request.paymentMethod())
             .success(false)
             .transactionId("FAILED-" + System.currentTimeMillis())
             .build();

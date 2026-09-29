@@ -28,6 +28,9 @@ feign:
   ticket:
     url: ${FEIGN_TICKET_URL:http://localhost:8081}
 
+user-service:
+  url: ${USER_SERVICE_URL:http://localhost:8080}
+
 springdoc:
   swagger-ui:
     path: /swagger-ui.html

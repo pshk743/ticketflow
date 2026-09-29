@@ -18,6 +18,9 @@ public class TransactionEntity {
     private Long id;
     
     @Column(nullable = false)
+    private Long userId;
+    
+    @Column(nullable = false)
     private Long ticketId;
     
     @Column(nullable = false)

@@ -21,9 +21,9 @@ public class PaymentController {
 
     @PostMapping("/process")
     public PaymentResponse processPayment(@Valid @RequestBody PaymentProcessRequest request) {
-        log.info("Received payment request: ticketId={}, amount={}, method={}", 
-            request.ticketId(), request.amount(), request.paymentMethod());
-        return paymentService.processPayment(request.ticketId(), request.amount(), request.paymentMethod());
+        log.info("Received payment request: userId={}, ticketId={}, amount={}, method={}", 
+            request.userId(), request.ticketId(), request.amount(), request.paymentMethod());
+        return paymentService.processPayment(request);
     }
 
     @GetMapping("/{id}")
