@@ -26,11 +26,9 @@
     </properties>
 
     <modules>
-        <module>ticket/ticket-api</module>
-        <module>ticket/ticket-service</module>
+        <module>ticket</module>
         <module>payment</module>
-        <module>payment-processor/payment-processor-api</module>
-        <module>payment-processor/payment-processor-service</module>
+        <module>payment-processor</module>
         <module>user</module>
     </modules>
 
