@@ -89,6 +89,7 @@ services:
       SPRING_DATASOURCE_USERNAME: uservnk
       SPRING_DATASOURCE_PASSWORD: qwerty
       FEIGN_TICKET_URL: http://ticket-service:8081
+      USER_SERVICE_URL: http://user-service:8080
     networks:
       - ticketflow-network
 
@@ -112,6 +113,7 @@ services:
       SPRING_DATASOURCE_PASSWORD: qwerty
       FEIGN_PROCESSOR_URL: http://payment-processor-service:8083
       FEIGN_TICKET_URL: http://ticket-service:8081
+      USER_SERVICE_URL: http://user-service:8080
     networks:
       - ticketflow-network
 
