@@ -83,8 +83,8 @@ public class TicketService {
         TicketEntity ticket = ticketRepository.findByIdForUpdate(ticketId)
                 .orElseThrow(() -> new TicketNotFoundException(ticketId));
 
-        if (!isWithinMinutesBefore(ticket.getConcert().getEventDate(), MINUTES_BEFORE_CONCERT)) {
-            throw new IllegalStateException("Ticket can only be cancelled within " + MINUTES_BEFORE_CONCERT + " minutes before concert");
+        if (isWithinMinutesBefore(ticket.getConcert().getEventDate(), MINUTES_BEFORE_CONCERT)) {
+            throw new IllegalStateException("Ticket cannot be cancelled within " + MINUTES_BEFORE_CONCERT + " minutes before concert");
         }
 
         stateMachine.apply(ticket, TicketEvent.CANCEL);
