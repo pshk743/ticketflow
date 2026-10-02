@@ -6,7 +6,6 @@ import com.ticketflow.user.dto.response.UserResponse;
 import com.ticketflow.user.service.UserService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -35,17 +34,18 @@ public class UserController {
     public UserResponse updateUser(
             @PathVariable Long userId,
             @RequestBody UpdateUserRequest request,
-            Authentication authentication) {
-        log.info("Update request for user: {}", userId);
-        if (authentication == null) {
-            log.warn("No authentication provided");
-            throw new IllegalArgumentException("Authentication required");
+            @RequestHeader(value = "X-User-Id", required = false) Long currentUserId) {
+
+        if (currentUserId != null) {
+            log.info("Gateway request: Update user {} by user {}", userId, currentUserId);
+            if (!currentUserId.equals(userId)) {
+                log.warn("User {} tried to update user {}", currentUserId, userId);
+                throw new SecurityException("Forbidden access");
+            }
+        } else {
+            log.info("Service-to-service request: Update user {}", userId);
         }
-        Long currentUserId = (Long) authentication.getPrincipal();
-        if (!currentUserId.equals(userId)) {
-            log.warn("User {} tried to update user {}", currentUserId, userId);
-            throw new IllegalArgumentException("Forbidden");
-        }
+        
         log.info("User updated successfully: {}", userId);
         return userService.updateUser(userId, request);
     }
@@ -53,17 +53,18 @@ public class UserController {
     @DeleteMapping("/{userId}")
     public void deleteUser(
             @PathVariable Long userId,
-            Authentication authentication) {
-        log.info("Delete request for user: {}", userId);
-        if (authentication == null) {
-            log.warn("No authentication provided");
-            throw new IllegalArgumentException("Authentication required");
+            @RequestHeader(value = "X-User-Id", required = false) Long currentUserId) {
+
+        if (currentUserId != null) {
+            log.info("Gateway request: Delete user {} by user {}", userId, currentUserId);
+            if (!currentUserId.equals(userId)) {
+                log.warn("User {} tried to delete user {}", currentUserId, userId);
+                throw new SecurityException("Forbidden access");
+            }
+        } else {
+            log.info("Service-to-service request: Delete user {}", userId);
         }
-        Long currentUserId = (Long) authentication.getPrincipal();
-        if (!currentUserId.equals(userId)) {
-            log.warn("User {} tried to delete user {}", currentUserId, userId);
-            throw new IllegalArgumentException("Forbidden");
-        }
+        
         userService.deleteUser(userId);
         log.info("User deleted successfully: {}", userId);
     }

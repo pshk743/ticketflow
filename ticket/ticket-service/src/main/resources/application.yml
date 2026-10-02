@@ -4,6 +4,8 @@ server:
     include-message: always
 
 spring:
+  application:
+    name: ticket-service
   datasource:
     url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/ticket_db}
     username: ${SPRING_DATASOURCE_USERNAME:uservnk}
@@ -21,6 +23,14 @@ spring:
           fetch_size: 50
         order_inserts: true
         order_updates: true
+
+eureka:
+  client:
+    serviceUrl:
+      defaultZone: ${EUREKA_SERVER_URL:http://localhost:8761/eureka/}
+  instance:
+    preferIpAddress: true
+    instance-id: ${spring.application.name}:${server.port}
 
 feign:
   ticket:

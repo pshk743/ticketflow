@@ -1,0 +1,73 @@
+server:
+  port: ${SERVER_PORT:8000}
+  error:
+    include-message: always
+
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      routes:
+        - id: user-service-auth
+          uri: lb://user-service
+          predicates:
+            - Path=/api/auth/**
+          filters:
+            - name: JwtAuthFilter
+              args:
+                publicPaths:
+                  - /api/auth/register
+                  - /api/auth/login
+
+        - id: user-service-users
+          uri: lb://user-service
+          predicates:
+            - Path=/api/users/**
+          filters:
+            - name: JwtAuthFilter
+              args:
+                publicPaths:
+                  - /api/auth/register
+                  - /api/auth/login
+
+        - id: ticket-service
+          uri: lb://ticket-service
+          predicates:
+            - Path=/api/tickets/**,/api/concerts/**
+          filters:
+            - name: JwtAuthFilter
+              args:
+                publicPaths:
+                  - /api/auth/register
+                  - /api/auth/login
+
+        - id: payment-service
+          uri: lb://payment-service
+          predicates:
+            - Path=/api/payments/**
+          filters:
+            - name: JwtAuthFilter
+              args:
+                publicPaths:
+                  - /api/auth/register
+                  - /api/auth/login
+
+eureka:
+  client:
+    serviceUrl:
+      defaultZone: ${EUREKA_SERVER_URL:http://localhost:8761/eureka/}
+  instance:
+    preferIpAddress: true
+    instance-id: ${spring.application.name}:${server.port}
+
+jwt:
+  secret: ${JWT_SECRET:your-super-secret-key-make-it-long-at-least-256-bits}
+  access-token-expiration-ms: ${JWT_ACCESS_TOKEN_EXPIRATION_MS:3600000}
+  refresh-token-expiration-ms: ${JWT_REFRESH_TOKEN_EXPIRATION_MS:604800000}
+
+logging:
+  level:
+    root: INFO
+    com.ticketflow: DEBUG
+    org.springframework.cloud.gateway: DEBUG

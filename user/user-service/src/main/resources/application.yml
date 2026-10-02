@@ -1,5 +1,5 @@
 server:
-  port: 8080
+  port: ${SERVER_PORT:8080}
   error:
     include-message: always
 
@@ -12,17 +12,25 @@ spring:
     password: ${SPRING_DATASOURCE_PASSWORD:qwerty}
   jpa:
     hibernate:
-      ddl-auto: create-drop
+      ddl-auto: update
     open-in-view: false
     properties:
       hibernate:
         format_sql: true
         default_batch_fetch_size: 50
 
+eureka:
+  client:
+    serviceUrl:
+      defaultZone: ${EUREKA_SERVER_URL:http://localhost:8761/eureka/}
+  instance:
+    preferIpAddress: true
+    instance-id: ${spring.application.name}:${server.port}
+
 jwt:
-  secret: "ThisIsAVeryLongSecretKeyForTicketflowAppAndUserService2026SuperSecretKeyForTicketflowAppAndUserServiceMustBeAtLeast32Characters"
-  access-token-expiration-ms: 3600000
-  refresh-token-expiration-ms: 604800000
+  secret: ${JWT_SECRET:your-super-secret-key-make-it-long-at-least-256-bits}
+  access-token-expiration-ms: ${JWT_ACCESS_TOKEN_EXPIRATION_MS:3600000}
+  refresh-token-expiration-ms: ${JWT_REFRESH_TOKEN_EXPIRATION_MS:604800000}
 
 logging:
   level:

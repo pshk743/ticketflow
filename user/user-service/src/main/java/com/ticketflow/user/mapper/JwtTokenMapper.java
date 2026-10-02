@@ -14,4 +14,8 @@ public class JwtTokenMapper {
     public JwtTokenPairResponse toTokenPair(Long userId, String username, String email) {
         return jwtUtil.generateTokenPair(userId, username, email);
     }
+
+    public JwtTokenPairResponse toTokenPair(Long userId, String username) {
+        return jwtUtil.generateTokenPair(userId, username, "");
+    }
 }

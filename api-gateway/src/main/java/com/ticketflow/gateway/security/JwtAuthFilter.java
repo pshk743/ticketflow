@@ -1,0 +1,97 @@
+package com.ticketflow.gateway.security;
+
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.JwtException;
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.security.Keys;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.cloud.gateway.filter.GatewayFilterChain;
+import org.springframework.cloud.gateway.filter.GlobalFilter;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Component;
+import org.springframework.web.server.ServerWebExchange;
+import reactor.core.publisher.Mono;
+
+import javax.crypto.SecretKey;
+import java.util.List;
+
+@Slf4j
+@Component
+public class JwtAuthFilter implements GlobalFilter {
+
+    @Value("${jwt.secret}")
+    private String secret;
+
+    private static final List<String> PUBLIC_PATHS = List.of("/api/auth/login", "/api/auth/register");
+
+    @Override
+    public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
+        String path = exchange.getRequest().getPath().value();
+        log.info("JwtAuthFilter called for path: {}", path);
+
+        var cleanedRequest = exchange.getRequest().mutate()
+                .headers(headers -> {
+                    headers.remove("X-User-Id");
+                    headers.remove("X-User-Name");
+                })
+                .build();
+
+        boolean isPublic = PUBLIC_PATHS.stream()
+                .anyMatch(publicPath -> path.startsWith(publicPath));
+
+        if (isPublic) {
+            log.info("Public path accessed: {}", path);
+            return chain.filter(exchange.mutate().request(cleanedRequest).build());
+        }
+        
+        try {
+            String token = extractToken(exchange.getRequest().getHeaders());
+
+            if (token == null) {
+                log.info("No JWT token found in request for protected path: {}", path);
+                exchange.getResponse().setStatusCode(HttpStatus.UNAUTHORIZED);
+                return exchange.getResponse().setComplete();
+            }
+
+            SecretKey key = Keys.hmacShaKeyFor(secret.getBytes());
+            
+            Claims claims = Jwts.parser()
+                    .verifyWith(key)
+                    .build()
+                    .parseSignedClaims(token)
+                    .getPayload();
+
+            Long userId = Long.parseLong(claims.getSubject());
+            String username = (String) claims.get("username");
+
+            log.debug("JWT validated for user: {} ({})", userId, username);
+
+            var mutated = exchange.getRequest().mutate()
+                    .header("X-User-Id", userId.toString())
+                    .header("X-User-Name", username)
+                    .build();
+
+            return chain.filter(exchange.mutate().request(mutated).build());
+
+        } catch (JwtException e) {
+            log.error("JWT authentication failed: {}", e.getMessage());
+            exchange.getResponse().setStatusCode(HttpStatus.UNAUTHORIZED);
+            return exchange.getResponse().setComplete();
+        } catch (Exception e) {
+            log.error("Unexpected error during JWT validation: {}", e.getMessage());
+            exchange.getResponse().setStatusCode(HttpStatus.INTERNAL_SERVER_ERROR);
+            return exchange.getResponse().setComplete();
+        }
+    }
+
+    private String extractToken(HttpHeaders headers) {
+        String authHeader = headers.getFirst(HttpHeaders.AUTHORIZATION);
+        if (authHeader != null && authHeader.startsWith("Bearer ")) {
+            return authHeader.substring(7);
+        }
+        return null;
+    }
+}
+

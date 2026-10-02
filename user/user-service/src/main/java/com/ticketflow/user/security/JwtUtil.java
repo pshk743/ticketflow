@@ -1,8 +1,6 @@
 package com.ticketflow.user.security;
 
 import com.ticketflow.user.dto.response.JwtTokenPairResponse;
-import io.jsonwebtoken.Claims;
-import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import lombok.extern.slf4j.Slf4j;
@@ -61,46 +59,5 @@ public class JwtUtil {
         String accessToken = generateAccessToken(userId, username, email);
         String refreshToken = generateRefreshToken(userId);
         return new JwtTokenPairResponse(accessToken, refreshToken);
-    }
-
-    public Claims parseToken(String token) {
-        try {
-            return Jwts.parser()
-                    .verifyWith(key)
-                    .build()
-                    .parseSignedClaims(token)
-                    .getPayload();
-        } catch (JwtException e) {
-            log.error("JWT parsing failed: {}", e.getMessage());
-            throw e;
-        }
-    }
-
-    public boolean isValid(String token) {
-        try {
-            parseToken(token);
-            return true;
-        } catch (JwtException | IllegalArgumentException e) {
-            log.debug("Token validation failed: {}", e.getMessage());
-            return false;
-        }
-    }
-
-    public boolean isRefreshToken(String token) {
-        try {
-            Claims claims = parseToken(token);
-            return "refresh".equals(claims.get("type", String.class));
-        } catch (JwtException e) {
-            return false;
-        }
-    }
-
-    public boolean isExpired(String token) {
-        try {
-            Claims claims = parseToken(token);
-            return claims.getExpiration().before(new Date());
-        } catch (JwtException e) {
-            return true;
-        }
     }
 }

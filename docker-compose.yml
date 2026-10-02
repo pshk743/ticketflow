@@ -60,10 +60,10 @@ services:
     build:
       context: .
       dockerfile: ./user/Dockerfile
-    ports:
-      - "8080:8080"
     depends_on:
       postgres-user:
+        condition: service_healthy
+      eureka-server:
         condition: service_healthy
     environment:
       SERVER_PORT: 8080
@@ -71,6 +71,7 @@ services:
       SPRING_DATASOURCE_USERNAME: uservnk
       SPRING_DATASOURCE_PASSWORD: qwerty
       JWT_SECRET: your-super-secret-key-make-it-long-at-least-256-bits
+      EUREKA_SERVER_URL: http://eureka-server:8761/eureka/
     networks:
       - ticketflow-network
 
@@ -78,10 +79,10 @@ services:
     build:
       context: .
       dockerfile: ./ticket/Dockerfile
-    ports:
-      - "8081:8081"
     depends_on:
       postgres-ticket:
+        condition: service_healthy
+      eureka-server:
         condition: service_healthy
     environment:
       SERVER_PORT: 8081
@@ -90,6 +91,7 @@ services:
       SPRING_DATASOURCE_PASSWORD: qwerty
       FEIGN_TICKET_URL: http://ticket-service:8081
       USER_SERVICE_URL: http://user-service:8080
+      EUREKA_SERVER_URL: http://eureka-server:8761/eureka/
     networks:
       - ticketflow-network
 
@@ -97,10 +99,10 @@ services:
     build:
       context: .
       dockerfile: ./payment/Dockerfile
-    ports:
-      - "8082:8082"
     depends_on:
       postgres-payment:
+        condition: service_healthy
+      eureka-server:
         condition: service_healthy
       payment-processor-service:
         condition: service_started
@@ -114,6 +116,7 @@ services:
       FEIGN_PROCESSOR_URL: http://payment-processor-service:8083
       FEIGN_TICKET_URL: http://ticket-service:8081
       USER_SERVICE_URL: http://user-service:8080
+      EUREKA_SERVER_URL: http://eureka-server:8761/eureka/
     networks:
       - ticketflow-network
 
@@ -121,13 +124,47 @@ services:
     build:
       context: .
       dockerfile: ./payment-processor/Dockerfile
-    ports:
-      - "8083:8083"
     environment:
       SERVER_PORT: 8083
       PAYMENT_SUCCESS_RATE: 90
     networks:
       - ticketflow-network
+
+  api-gateway:
+    build:
+      context: .
+      dockerfile: ./api-gateway/Dockerfile
+    ports:
+      - "8000:8000"
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+      user-service:
+        condition: service_started
+    environment:
+      SERVER_PORT: 8000
+      FEIGN_USER_URL: http://user-service:8080
+      JWT_SECRET: your-super-secret-key-make-it-long-at-least-256-bits
+      EUREKA_SERVER_URL: http://eureka-server:8761/eureka/
+    networks:
+      - ticketflow-network
+
+  eureka-server:
+    build:
+      context: .
+      dockerfile: ./eureka-server/Dockerfile
+    ports:
+      - "8761:8761"
+    environment:
+      SERVER_PORT: 8761
+    networks:
+      - ticketflow-network
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8761/eureka/apps || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 40s
 
 networks:
   ticketflow-network:
