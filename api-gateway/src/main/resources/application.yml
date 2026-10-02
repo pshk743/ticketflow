@@ -13,45 +13,21 @@ spring:
           uri: lb://user-service
           predicates:
             - Path=/api/auth/**
-          filters:
-            - name: JwtAuthFilter
-              args:
-                publicPaths:
-                  - /api/auth/register
-                  - /api/auth/login
 
         - id: user-service-users
           uri: lb://user-service
           predicates:
             - Path=/api/users/**
-          filters:
-            - name: JwtAuthFilter
-              args:
-                publicPaths:
-                  - /api/auth/register
-                  - /api/auth/login
 
         - id: ticket-service
           uri: lb://ticket-service
           predicates:
             - Path=/api/tickets/**,/api/concerts/**
-          filters:
-            - name: JwtAuthFilter
-              args:
-                publicPaths:
-                  - /api/auth/register
-                  - /api/auth/login
 
         - id: payment-service
           uri: lb://payment-service
           predicates:
             - Path=/api/payments/**
-          filters:
-            - name: JwtAuthFilter
-              args:
-                publicPaths:
-                  - /api/auth/register
-                  - /api/auth/login
 
 eureka:
   client:
