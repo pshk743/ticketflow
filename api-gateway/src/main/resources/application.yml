@@ -13,21 +13,61 @@ spring:
           uri: lb://user-service
           predicates:
             - Path=/api/auth/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: user-service-cb
+                fallbackUri: forward:/fallback/user-service
+                statusCodes:
+                  - 500
+                  - 502
+                  - 503
+                  - 504
 
         - id: user-service-users
           uri: lb://user-service
           predicates:
             - Path=/api/users/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: user-service-cb
+                fallbackUri: forward:/fallback/user-service
+                statusCodes:
+                  - 500
+                  - 502
+                  - 503
+                  - 504
 
         - id: ticket-service
           uri: lb://ticket-service
           predicates:
             - Path=/api/tickets/**,/api/concerts/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: ticket-service-cb
+                fallbackUri: forward:/fallback/ticket-service
+                statusCodes:
+                  - 500
+                  - 502
+                  - 503
+                  - 504
 
         - id: payment-service
           uri: lb://payment-service
           predicates:
             - Path=/api/payments/**
+          filters:
+            - name: CircuitBreaker
+              args:
+                name: payment-service-cb
+                fallbackUri: forward:/fallback/payment-service
+                statusCodes:
+                  - 500
+                  - 502
+                  - 503
+                  - 504
 
 eureka:
   client:
@@ -47,3 +87,22 @@ logging:
     root: INFO
     com.ticketflow: DEBUG
     org.springframework.cloud.gateway: DEBUG
+
+resilience4j:
+  circuitbreaker:
+    instances:
+      user-service-cb:
+        failureRateThreshold: 50
+        waitDurationInOpenState: 30s
+        slidingWindowSize: 10
+        minimumNumberOfCalls: 5
+      ticket-service-cb:
+        failureRateThreshold: 50
+        waitDurationInOpenState: 30s
+        slidingWindowSize: 10
+        minimumNumberOfCalls: 5
+      payment-service-cb:
+        failureRateThreshold: 50
+        waitDurationInOpenState: 30s
+        slidingWindowSize: 10
+        minimumNumberOfCalls: 5
