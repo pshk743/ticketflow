@@ -15,20 +15,20 @@ public class FallbackController {
     public ResponseEntity<String> userServiceFallback() {
         log.warn("User service fallback triggered");
         return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
-                .body("User service временно недоступен, попробуйте позже");
+                .body("User service is temporarily unavailable, please try again later");
     }
 
     @RequestMapping("/ticket-service")
     public ResponseEntity<String> ticketServiceFallback() {
         log.warn("Ticket service fallback triggered");
         return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
-                .body("Ticket service временно недоступен, попробуйте позже");
+                .body("Ticket service is temporarily unavailable, please try again later");
     }
 
     @RequestMapping("/payment-service")
     public ResponseEntity<String> paymentServiceFallback() {
         log.warn("Payment service fallback triggered");
         return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
-                .body("Payment service временно недоступен, попробуйте позже");
+                .body("Payment service is temporarily unavailable, please try again later");
     }
 }

@@ -50,3 +50,22 @@ logging:
   level:
     com.ticketflow: DEBUG
     org.springframework.cloud.openfeign: DEBUG
+
+resilience4j:
+  circuitbreaker:
+    instances:
+      user-service:
+        failureRateThreshold: 50
+        waitDurationInOpenState: 30s
+        slidingWindowSize: 10
+        minimumNumberOfCalls: 5
+      ticket-service:
+        failureRateThreshold: 50
+        waitDurationInOpenState: 30s
+        slidingWindowSize: 10
+        minimumNumberOfCalls: 5
+      payment-processor:
+        failureRateThreshold: 60
+        waitDurationInOpenState: 60s
+        slidingWindowSize: 15
+        minimumNumberOfCalls: 8

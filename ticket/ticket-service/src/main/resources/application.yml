@@ -44,4 +44,14 @@ user-service:
 logging:
   level:
     root: INFO
-    com.ticketflow: INFO
+    com.ticketflow: DEBUG
+    io.github.resilience4j: DEBUG
+
+resilience4j:
+  circuitbreaker:
+    instances:
+      user-service:
+        failureRateThreshold: 50        
+        waitDurationInOpenState: 30s    
+        slidingWindowSize: 10           
+        minimumNumberOfCalls: 5

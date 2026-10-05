@@ -1,12 +1,12 @@
 package com.ticketflow.payment.service;
 
-import com.ticketflow.processor.api.client.ProcessorClient;
 import com.ticketflow.processor.api.dto.request.ProcessPaymentRequest;
 import com.ticketflow.processor.api.dto.response.ProcessPaymentResponse;
-import com.ticketflow.ticket.api.client.TicketClient;
 import com.ticketflow.ticket.api.dto.response.TicketResponse;
-import com.ticketflow.user.client.UserClient;
 import com.ticketflow.user.dto.response.UserResponse;
+import com.ticketflow.payment.client.ProcessorServiceClient;
+import com.ticketflow.payment.client.TicketServiceClient;
+import com.ticketflow.payment.client.UserServiceClient;
 import com.ticketflow.payment.dto.request.PaymentProcessRequest;
 import com.ticketflow.payment.dto.response.PaymentResponse;
 import com.ticketflow.payment.dto.response.TransactionResponse;
@@ -26,9 +26,9 @@ import java.util.List;
 @RequiredArgsConstructor
 public class PaymentService {
 
-    private final ProcessorClient processorClient;
-    private final TicketClient ticketClient;
-    private final UserClient userClient;
+    private final ProcessorServiceClient processorServiceClient;
+    private final TicketServiceClient ticketServiceClient;
+    private final UserServiceClient userServiceClient;
     private final TransactionResponseMapper transactionResponseMapper;
     private final PaymentResponseMapper paymentResponseMapper;
     private final ProcessorRequestMapper processorRequestMapper;
@@ -41,14 +41,14 @@ public class PaymentService {
 
         try {
             log.info("Validating user {} through User Service...", request.userId());
-            UserResponse user = userClient.getUserById(request.userId());
+            UserResponse user = userServiceClient.getUserById(request.userId());
             if (user == null) {
                 throw new IllegalStateException("User not found: " + request.userId());
             }
             log.info("User validation successful: {}", user.username());
 
             log.info("Checking ticket {} through Ticket Service...", request.ticketId());
-            TicketResponse ticket = ticketClient.getTicket(request.ticketId());
+            TicketResponse ticket = ticketServiceClient.getTicket(request.ticketId());
             
             if (!"RESERVED".equals(ticket.status())) {
                 throw new IllegalStateException("Ticket must be reserved first. Current status: " + ticket.status());
@@ -63,13 +63,13 @@ public class PaymentService {
             ProcessPaymentRequest processorRequest = processorRequestMapper.toProcessorRequest(request);
             
             log.info("Sending request to Payment Processor...");
-            ProcessPaymentResponse response = processorClient.processPayment(processorRequest);
+            ProcessPaymentResponse response = processorServiceClient.processPayment(processorRequest);
 
             log.info("Payment response - success: {}, txId: {}", response.success(), response.transactionId());
 
             if (response.success()) {
                 log.info("Payment successful, updating ticket status to PAID...");
-                ticketClient.payForTicket(request.ticketId());
+                ticketServiceClient.payForTicket(request.ticketId());
                 log.info("Ticket {} status updated to PAID", request.ticketId());
             }
 

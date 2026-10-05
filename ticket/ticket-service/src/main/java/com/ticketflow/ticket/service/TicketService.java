@@ -3,6 +3,7 @@ package com.ticketflow.ticket.service;
 import com.ticketflow.ticket.api.dto.request.ReserveTicketRequest;
 import com.ticketflow.ticket.api.dto.response.ReservationResponse;
 import com.ticketflow.ticket.api.dto.response.TicketResponse;
+import com.ticketflow.ticket.client.UserServiceClient;
 import com.ticketflow.ticket.entity.TicketEntity;
 import com.ticketflow.ticket.enums.TicketEvent;
 import com.ticketflow.ticket.enums.TicketState;
@@ -11,7 +12,6 @@ import com.ticketflow.ticket.mapper.ReservationMapper;
 import com.ticketflow.ticket.mapper.TicketMapper;
 import com.ticketflow.ticket.repository.TicketRepository;
 import com.ticketflow.ticket.statemachine.TicketStateMachine;
-import com.ticketflow.user.client.UserClient;
 import com.ticketflow.user.dto.response.UserResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -29,7 +29,7 @@ public class TicketService {
     private final TicketStateMachine stateMachine;
     private final TicketMapper ticketMapper;
     private final ReservationMapper reservationMapper;
-    private final UserClient userClient;
+    private final UserServiceClient userServiceClient;
 
     private static final int MINUTES_BEFORE_CONCERT = 10;
 
@@ -37,7 +37,7 @@ public class TicketService {
     public ReservationResponse reserve(Long ticketId, ReserveTicketRequest request) {
         log.info("Attempting to reserve ticket {} for user {}", ticketId, request.userId());
 
-        UserResponse user = userClient.getUserById(request.userId());
+        UserResponse user = userServiceClient.getUserById(request.userId());
         if (user == null) {
             throw new IllegalStateException("User not found: " + request.userId());
         }
