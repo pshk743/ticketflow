@@ -1,7 +1,7 @@
 package com.ticketflow.ticket.exception;
 
 public class TicketNotFoundException extends RuntimeException {
-    public TicketNotFoundException(String message) {
-        super(message);
+    public TicketNotFoundException(Long ticketId) {
+        super("Ticket not found: " + ticketId);
     }
 }
