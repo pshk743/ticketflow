@@ -13,6 +13,7 @@ import com.ticketflow.payment.dto.response.TransactionResponse;
 import com.ticketflow.payment.mapper.TransactionResponseMapper;
 import com.ticketflow.payment.mapper.PaymentResponseMapper;
 import com.ticketflow.payment.mapper.ProcessorRequestMapper;
+import com.ticketflow.payment.exception.DownstreamServiceException;
 import com.ticketflow.payment.entity.TransactionEntity;
 import com.ticketflow.payment.repository.TransactionRepository;
 import lombok.RequiredArgsConstructor;
@@ -68,6 +69,9 @@ public class PaymentService {
             
             return paymentResponseMapper.toPaymentResponse(transaction);
             
+        } catch (DownstreamServiceException e) {
+            log.warn("Downstream service unavailable: {}", e.getServiceName());
+            throw e;
         } catch (Exception e) {
             log.error("Payment processing error: userId={}, ticketId={}, reason={}", request.userId(), request.ticketId(), e.getMessage());
 

@@ -20,7 +20,6 @@ spring:
                 fallbackUri: forward:/fallback/user-service
                 statusCodes:
                   - 500
-                  - 502
                   - 503
                   - 504
 
@@ -35,7 +34,6 @@ spring:
                 fallbackUri: forward:/fallback/user-service
                 statusCodes:
                   - 500
-                  - 502
                   - 503
                   - 504
 
@@ -50,7 +48,6 @@ spring:
                 fallbackUri: forward:/fallback/ticket-service
                 statusCodes:
                   - 500
-                  - 502
                   - 503
                   - 504
 
@@ -65,7 +62,6 @@ spring:
                 fallbackUri: forward:/fallback/payment-service
                 statusCodes:
                   - 500
-                  - 502
                   - 503
                   - 504
 

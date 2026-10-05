@@ -1,5 +1,6 @@
 package com.ticketflow.payment.client;
 
+import com.ticketflow.payment.exception.DownstreamServiceException;
 import com.ticketflow.ticket.api.client.TicketClient;
 import com.ticketflow.ticket.api.dto.response.TicketResponse;
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
@@ -27,12 +28,12 @@ public class TicketServiceClient {
     }
 
     private TicketResponse getTicketFallback(Long ticketId, Exception ex) {
-        log.error("Ticket service fallback triggered for ticketId: {}, error: {}", ticketId, ex.getMessage());
-        throw new RuntimeException("Ticket service is temporarily unavailable, please try again later");
+        log.warn("Ticket service temporarily unavailable for ticketId: {}, error: {}", ticketId, ex.getMessage());
+        throw new DownstreamServiceException("ticket-service", "Ticket service temporarily unavailable", ex);
     }
 
     private void payForTicketFallback(Long ticketId, Exception ex) {
-        log.error("Ticket update fallback triggered for ticketId: {}, error: {}", ticketId, ex.getMessage());
-        log.warn("Ticket {} status update failed - will retry later", ticketId);
+        log.warn("Ticket service temporarily unavailable for ticketId: {}, error: {}", ticketId, ex.getMessage());
+        throw new DownstreamServiceException("ticket-service", "Ticket service temporarily unavailable", ex);
     }
 }

@@ -27,6 +27,16 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
     }
     
+    @ExceptionHandler(DownstreamServiceException.class)
+    public ResponseEntity<Map<String, Object>> handleDownstreamService(DownstreamServiceException ex) {
+        log.warn("Downstream service unavailable: {}", ex.getServiceName());
+        Map<String, Object> error = new HashMap<>();
+        error.put("error", "Downstream service unavailable");
+        error.put("service", ex.getServiceName());
+        error.put("message", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(error);
+    }
+    
     @ExceptionHandler(Exception.class)
     public ResponseEntity<Map<String, String>> handleGeneralException(Exception ex) {
         log.error("Unexpected error", ex);

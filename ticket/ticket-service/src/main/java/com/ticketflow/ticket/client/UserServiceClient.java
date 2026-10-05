@@ -1,5 +1,6 @@
 package com.ticketflow.ticket.client;
 
+import com.ticketflow.ticket.exception.DownstreamServiceException;
 import com.ticketflow.user.client.UserClient;
 import com.ticketflow.user.dto.response.UserResponse;
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
@@ -21,7 +22,7 @@ public class UserServiceClient {
     }
 
     private UserResponse getUserFallback(Long userId, Exception ex) {
-        log.error("User service fallback triggered for userId: {}, error: {}", userId, ex.getMessage());
-        throw new RuntimeException("User service is temporarily unavailable. Cannot validate user for ticket reservation. Please try again later");
+        log.warn("User service temporarily unavailable for userId: {}, error: {}", userId, ex.getMessage());
+        throw new DownstreamServiceException("user-service", "User service temporarily unavailable", ex);
     }
 }

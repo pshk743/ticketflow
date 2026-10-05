@@ -1,5 +1,6 @@
 package com.ticketflow.payment.client;
 
+import com.ticketflow.payment.exception.DownstreamServiceException;
 import com.ticketflow.processor.api.client.ProcessorClient;
 import com.ticketflow.processor.api.dto.request.ProcessPaymentRequest;
 import com.ticketflow.processor.api.dto.response.ProcessPaymentResponse;
@@ -22,7 +23,7 @@ public class ProcessorServiceClient {
     }
 
     private ProcessPaymentResponse processPaymentFallback(ProcessPaymentRequest request, Exception ex) {
-        log.error("Payment processor fallback triggered for request: {}, error: {}", request, ex.getMessage());
-        throw new RuntimeException("Payment processor is temporarily unavailable, please try again later");
+        log.warn("Payment processor temporarily unavailable for request: {}, error: {}", request, ex.getMessage());
+        throw new DownstreamServiceException("payment-processor", "Payment processor temporarily unavailable", ex);
     }
 }
