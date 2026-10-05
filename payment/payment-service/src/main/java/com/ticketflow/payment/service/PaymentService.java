@@ -36,51 +36,40 @@ public class PaymentService {
 
     @Transactional
     public PaymentResponse processPayment(PaymentProcessRequest request) {
-        log.info("Payment Service: Processing payment for user {} - ticket {} - amount: {} {}", 
-            request.userId(), request.ticketId(), request.amount(), request.paymentMethod());
-
         try {
-            log.info("Validating user {} through User Service...", request.userId());
             UserResponse user = userServiceClient.getUserById(request.userId());
             if (user == null) {
+                log.warn("Payment failed: user not found - userId={}", request.userId());
                 throw new IllegalStateException("User not found: " + request.userId());
             }
-            log.info("User validation successful: {}", user.username());
 
-            log.info("Checking ticket {} through Ticket Service...", request.ticketId());
             TicketResponse ticket = ticketServiceClient.getTicket(request.ticketId());
             
             if (!"RESERVED".equals(ticket.status())) {
+                log.warn("Payment failed: ticket not reserved - ticketId={}, status={}", request.ticketId(), ticket.status());
                 throw new IllegalStateException("Ticket must be reserved first. Current status: " + ticket.status());
             }
 
             if (ticket.price().compareTo(request.amount()) != 0) {
+                log.warn("Payment failed: amount mismatch - expected={}, received={}, ticketId={}", ticket.price(), request.amount(), request.ticketId());
                 throw new IllegalArgumentException("Amount mismatch. Expected: " + ticket.price() + ", received: " + request.amount());
             }
-            
-            log.info("Ticket validation successful. Price: {}, Status: {}", ticket.price(), ticket.status());
 
             ProcessPaymentRequest processorRequest = processorRequestMapper.toProcessorRequest(request);
-            
-            log.info("Sending request to Payment Processor...");
             ProcessPaymentResponse response = processorServiceClient.processPayment(processorRequest);
 
-            log.info("Payment response - success: {}, txId: {}", response.success(), response.transactionId());
-
             if (response.success()) {
-                log.info("Payment successful, updating ticket status to PAID...");
                 ticketServiceClient.payForTicket(request.ticketId());
-                log.info("Ticket {} status updated to PAID", request.ticketId());
             }
 
             TransactionEntity transaction = toSuccessTransaction(request, response);
             transactionRepository.save(transaction);
-            log.info("Transaction saved to database: {}", transaction.getId());
+            log.info("Payment processed: ticketId={}, userId={}, txId={}", request.ticketId(), request.userId(), response.transactionId());
             
             return paymentResponseMapper.toPaymentResponse(transaction);
             
         } catch (Exception e) {
-            log.error("ERROR processing payment: {}", e.getMessage(), e);
+            log.error("Payment processing error: userId={}, ticketId={}, reason={}", request.userId(), request.ticketId(), e.getMessage());
 
             TransactionEntity failedTransaction = toFailedTransaction(request);
             transactionRepository.save(failedTransaction);
@@ -98,7 +87,6 @@ public class PaymentService {
 
     @Transactional(readOnly = true)
     public PaymentResponse getPaymentById(Long id) {
-        log.info("Fetching payment with id: {}", id);
         TransactionEntity transaction = transactionRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Payment not found with id: " + id));
         return paymentResponseMapper.toPaymentResponse(transaction);

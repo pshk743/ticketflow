@@ -35,18 +35,17 @@ public class TicketService {
 
     @Transactional
     public ReservationResponse reserve(Long ticketId, ReserveTicketRequest request) {
-        log.info("Attempting to reserve ticket {} for user {}", ticketId, request.userId());
-
         UserResponse user = userServiceClient.getUserById(request.userId());
         if (user == null) {
+            log.warn("Ticket reservation failed: user not found - userId={}", request.userId());
             throw new IllegalStateException("User not found: " + request.userId());
         }
-        log.info("User validation successful: {}", user.username());
         
         TicketEntity ticket = ticketRepository.findByIdForUpdate(ticketId)
                 .orElseThrow(() -> new TicketNotFoundException(ticketId));
 
         if (isWithinMinutesBefore(ticket.getConcert().getEventDate(), MINUTES_BEFORE_CONCERT)) {
+            log.warn("Ticket reservation failed: too close to concert - ticketId={}", ticketId);
             throw new IllegalStateException("Cannot reserve ticket within " + MINUTES_BEFORE_CONCERT + " minutes before concert");
         }
 
@@ -54,8 +53,7 @@ public class TicketService {
         ticket.setUserId(request.userId());
         ticketRepository.save(ticket);
 
-        log.info("Reserved ticket {} for user {}", ticketId, request.userId());
-        
+        log.info("Ticket reserved: ticketId={}, userId={}", ticketId, request.userId());
         return reservationMapper.toReservationResponse(ticket);
     }
 
@@ -64,17 +62,15 @@ public class TicketService {
         TicketEntity ticket = ticketRepository.findByIdForUpdate(ticketId)
                 .orElseThrow(() -> new TicketNotFoundException(ticketId));
 
-        log.info("Processing payment confirmation for ticket {}", ticketId);
-
         if (ticket.getStatus() != TicketState.RESERVED) {
+            log.warn("Payment failed: ticket not in RESERVED state - ticketId={}, status={}", ticketId, ticket.getStatus());
             throw new IllegalStateException("Ticket must be reserved before payment. Current status: " + ticket.getStatus());
         }
 
         stateMachine.apply(ticket, TicketEvent.PAY);
         ticketRepository.save(ticket);
 
-        log.info("Ticket {} status updated to PAID", ticketId);
-        
+        log.info("Payment processed: ticketId={}", ticketId);
         return reservationMapper.toReservationResponse(ticket);
     }
 
@@ -84,13 +80,14 @@ public class TicketService {
                 .orElseThrow(() -> new TicketNotFoundException(ticketId));
 
         if (isWithinMinutesBefore(ticket.getConcert().getEventDate(), MINUTES_BEFORE_CONCERT)) {
+            log.warn("Ticket cancellation failed: too close to concert - ticketId={}", ticketId);
             throw new IllegalStateException("Ticket cannot be cancelled within " + MINUTES_BEFORE_CONCERT + " minutes before concert");
         }
 
         stateMachine.apply(ticket, TicketEvent.CANCEL);
         ticketRepository.save(ticket);
 
-        log.info("Cancelled ticket {}", ticketId);
+        log.info("Ticket cancelled: ticketId={}", ticketId);
     }
 
     @Transactional(readOnly = true)

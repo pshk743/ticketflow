@@ -6,6 +6,7 @@ import com.ticketflow.user.dto.response.LoginResponse;
 import com.ticketflow.user.dto.response.RegisterResponse;
 import com.ticketflow.user.dto.response.JwtTokenPairResponse;
 import com.ticketflow.user.entity.UserEntity;
+import com.ticketflow.user.exception.UserAlreadyExistsException;
 import com.ticketflow.user.factory.UserFactory;
 import com.ticketflow.user.mapper.RegisterResponseMapper;
 import com.ticketflow.user.mapper.LoginResponseMapper;
@@ -32,18 +33,18 @@ public class AuthService {
     @Transactional
     public RegisterResponse register(RegisterRequest request) {
         if (userRepository.findByUsername(request.username()).isPresent()) {
-            log.warn("Username already exists: {}", request.username());
-            throw new IllegalArgumentException("Username already registered");
+            log.warn("Registration failed: username already exists - {}", request.username());
+            throw new UserAlreadyExistsException("Username already registered");
         }
         
         if (userRepository.findByEmail(request.email()).isPresent()) {
-            log.warn("Email already exists: {}", request.email());
-            throw new IllegalArgumentException("Email already registered");
+            log.warn("Registration failed: email already exists - {}", request.email());
+            throw new UserAlreadyExistsException("Email already registered");
         }
         
         UserEntity user = userFactory.createUser(request);
         UserEntity saved = userRepository.save(user);
-        log.info("User registered: {}", request.username());
+        log.info("User registered successfully: {}", request.username());
         return registerResponseMapper.toRegisterResponse(saved);
     }
     
@@ -51,21 +52,21 @@ public class AuthService {
     public LoginResponse authenticate(LoginRequest request) {
         UserEntity user = userRepository.findByEmail(request.email())
             .orElseThrow(() -> {
-                log.warn("User not found by email: {}", request.email());
+                log.warn("Login failed: user not found - {}", request.email());
                 return new IllegalArgumentException("User not found");
             });
         
-        log.info("User found: {}, checking password...", request.email());
         boolean passwordMatch = passwordEncoder.matches(request.password(), user.getPasswordHash());
-        log.info("Password match result: {}", passwordMatch);
         
         if (!passwordMatch) {
-            log.warn("Invalid password for user: {}", request.email());
+            log.warn("Login failed: invalid password - {}", request.email());
             throw new IllegalArgumentException("Invalid password");
         }
         
-        log.info("User authenticated: {}", request.email());
+        log.info("User logged in: {}", request.email());
         JwtTokenPairResponse tokenPair = jwtTokenMapper.toTokenPair(user.getId(), user.getUsername(), user.getEmail());
         return loginResponseMapper.toLoginResponse(tokenPair, user);
     }
 }
+
+

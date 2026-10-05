@@ -4,6 +4,8 @@ import com.ticketflow.user.dto.request.UpdateUserRequest;
 import com.ticketflow.user.dto.response.UserResponse;
 import com.ticketflow.user.dto.response.UserListResponse;
 import com.ticketflow.user.entity.UserEntity;
+import com.ticketflow.user.exception.UserNotFoundException;
+import com.ticketflow.user.exception.InvalidUserDataException;
 import com.ticketflow.user.mapper.UserResponseMapper;
 import com.ticketflow.user.mapper.UserListResponseMapper;
 import com.ticketflow.user.repository.UserRepository;
@@ -27,45 +29,38 @@ public class UserService {
     @Transactional
     public UserResponse updateUser(Long userId, UpdateUserRequest request) {
         UserEntity user = userRepository.findById(userId)
-            .orElseThrow(() -> {
-                log.warn("User not found: {}", userId);
-                return new IllegalArgumentException("User not found");
-            });
+            .orElseThrow(() -> new UserNotFoundException("User not found"));
 
         if (request.username() != null && !request.username().equals(user.getUsername())) {
             if (userRepository.findByUsername(request.username()).isPresent()) {
-                log.warn("Username already exists: {}", request.username());
-                throw new IllegalArgumentException("Username already registered");
+                log.warn("Update failed: username already exists - {} (userId={})", request.username(), userId);
+                throw new InvalidUserDataException("Username already registered");
             }
             user.setUsername(request.username());
         }
 
         if (request.email() != null && !request.email().equals(user.getEmail())) {
             if (userRepository.findByEmail(request.email()).isPresent()) {
-                log.warn("Email already exists: {}", request.email());
-                throw new IllegalArgumentException("Email already registered");
+                log.warn("Update failed: email already exists - {} (userId={})", request.email(), userId);
+                throw new InvalidUserDataException("Email already registered");
             }
             user.setEmail(request.email());
         }
 
         UserEntity updated = userRepository.save(user);
-        log.info("User updated: {}", userId);
+        log.info("User updated: userId={}", userId);
         return userResponseMapper.toUserResponse(updated);
     }
 
     @Transactional(readOnly = true)
     public UserResponse getUserById(Long userId) {
         UserEntity user = userRepository.findById(userId)
-            .orElseThrow(() -> {
-                log.warn("User not found: {}", userId);
-                return new IllegalArgumentException("User not found");
-            });
+            .orElseThrow(() -> new UserNotFoundException("User not found"));
         return userResponseMapper.toUserResponse(user);
     }
 
     @Transactional(readOnly = true)
     public List<UserListResponse> getAllUsers() {
-        log.info("Fetching all users");
         return userRepository.findAll().stream()
                 .map(userListResponseMapper::toUserListResponse)
                 .collect(Collectors.toList());
@@ -73,11 +68,11 @@ public class UserService {
 
     @Transactional
     public void deleteUser(Long userId) {
-        log.warn("User not found: {}", userId);
         if (!userRepository.existsById(userId)) {
-            throw new IllegalArgumentException("User not found");
+            throw new UserNotFoundException("User not found");
         }
         userRepository.deleteById(userId);
-        log.info("User deleted: {}", userId);
+        log.info("User deleted: userId={}", userId);
     }
 }
+
