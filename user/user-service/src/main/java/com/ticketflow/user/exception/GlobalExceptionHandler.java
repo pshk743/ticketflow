@@ -17,7 +17,6 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Map<String, String>> handleUserAlreadyExists(UserAlreadyExistsException ex) {
         Map<String, String> error = new HashMap<>();
         error.put("error", ex.getMessage());
-        error.put("timestamp", String.valueOf(System.currentTimeMillis()));
         return ResponseEntity.status(HttpStatus.CONFLICT).body(error);
     }
     
@@ -25,7 +24,6 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Map<String, String>> handleUserNotFound(UserNotFoundException ex) {
         Map<String, String> error = new HashMap<>();
         error.put("error", ex.getMessage());
-        error.put("timestamp", String.valueOf(System.currentTimeMillis()));
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
     }
     
@@ -33,8 +31,14 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Map<String, String>> handleInvalidUserData(InvalidUserDataException ex) {
         Map<String, String> error = new HashMap<>();
         error.put("error", ex.getMessage());
-        error.put("timestamp", String.valueOf(System.currentTimeMillis()));
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
+    }
+    
+    @ExceptionHandler(InvalidCredentialsException.class)
+    public ResponseEntity<Map<String, String>> handleInvalidCredentials(InvalidCredentialsException ex) {
+        Map<String, String> error = new HashMap<>();
+        error.put("error", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(error);
     }
     
     @ExceptionHandler(Exception.class)
@@ -42,7 +46,6 @@ public class GlobalExceptionHandler {
         log.error("Unexpected error", ex);
         Map<String, String> error = new HashMap<>();
         error.put("error", "Internal server error");
-        error.put("timestamp", String.valueOf(System.currentTimeMillis()));
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(error);
     }
 }

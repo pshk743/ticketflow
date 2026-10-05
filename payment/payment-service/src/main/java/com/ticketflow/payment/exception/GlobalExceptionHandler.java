@@ -17,7 +17,6 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Map<String, String>> handlePaymentNotFound(PaymentNotFoundException ex) {
         Map<String, String> error = new HashMap<>();
         error.put("error", ex.getMessage());
-        error.put("timestamp", String.valueOf(System.currentTimeMillis()));
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
     }
     
@@ -25,7 +24,6 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Map<String, String>> handleInvalidPaymentData(InvalidPaymentDataException ex) {
         Map<String, String> error = new HashMap<>();
         error.put("error", ex.getMessage());
-        error.put("timestamp", String.valueOf(System.currentTimeMillis()));
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
     }
     
@@ -34,7 +32,6 @@ public class GlobalExceptionHandler {
         log.error("Unexpected error", ex);
         Map<String, String> error = new HashMap<>();
         error.put("error", "Internal server error");
-        error.put("timestamp", String.valueOf(System.currentTimeMillis()));
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(error);
     }
 }

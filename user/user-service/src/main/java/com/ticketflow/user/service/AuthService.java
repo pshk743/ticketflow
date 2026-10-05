@@ -7,6 +7,7 @@ import com.ticketflow.user.dto.response.RegisterResponse;
 import com.ticketflow.user.dto.response.JwtTokenPairResponse;
 import com.ticketflow.user.entity.UserEntity;
 import com.ticketflow.user.exception.UserAlreadyExistsException;
+import com.ticketflow.user.exception.InvalidCredentialsException;
 import com.ticketflow.user.factory.UserFactory;
 import com.ticketflow.user.mapper.RegisterResponseMapper;
 import com.ticketflow.user.mapper.LoginResponseMapper;
@@ -53,14 +54,14 @@ public class AuthService {
         UserEntity user = userRepository.findByEmail(request.email())
             .orElseThrow(() -> {
                 log.warn("Login failed: user not found - {}", request.email());
-                return new IllegalArgumentException("User not found");
+                return new InvalidCredentialsException("Invalid email or password");
             });
         
         boolean passwordMatch = passwordEncoder.matches(request.password(), user.getPasswordHash());
         
         if (!passwordMatch) {
             log.warn("Login failed: invalid password - {}", request.email());
-            throw new IllegalArgumentException("Invalid password");
+            throw new InvalidCredentialsException("Invalid email or password");
         }
         
         log.info("User logged in: {}", request.email());

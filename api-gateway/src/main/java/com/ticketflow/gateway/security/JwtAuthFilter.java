@@ -50,7 +50,7 @@ public class JwtAuthFilter implements GlobalFilter {
             String token = extractToken(exchange.getRequest().getHeaders());
 
             if (token == null) {
-                log.info("No JWT token found in request for protected path: {}", path);
+                log.warn("Unauthorized access: missing JWT token for path: {}", path);
                 exchange.getResponse().setStatusCode(HttpStatus.UNAUTHORIZED);
                 return exchange.getResponse().setComplete();
             }
@@ -76,12 +76,12 @@ public class JwtAuthFilter implements GlobalFilter {
             return chain.filter(exchange.mutate().request(mutated).build());
 
         } catch (JwtException e) {
-            log.error("JWT authentication failed: {}", e.getMessage());
+            log.warn("Unauthorized access: invalid JWT token for path: {} - {}", path, e.getMessage());
             exchange.getResponse().setStatusCode(HttpStatus.UNAUTHORIZED);
             return exchange.getResponse().setComplete();
         } catch (Exception e) {
-            log.error("Unexpected error during JWT validation: {}", e.getMessage());
-            exchange.getResponse().setStatusCode(HttpStatus.INTERNAL_SERVER_ERROR);
+            log.error("Authentication error for path: {}", path, e);
+            exchange.getResponse().setStatusCode(HttpStatus.UNAUTHORIZED);
             return exchange.getResponse().setComplete();
         }
     }

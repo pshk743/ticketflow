@@ -8,6 +8,7 @@ import com.ticketflow.ticket.entity.TicketEntity;
 import com.ticketflow.ticket.enums.TicketEvent;
 import com.ticketflow.ticket.enums.TicketState;
 import com.ticketflow.ticket.exception.TicketNotFoundException;
+import com.ticketflow.ticket.exception.TicketAlreadyBookedException;
 import com.ticketflow.ticket.mapper.ReservationMapper;
 import com.ticketflow.ticket.mapper.TicketMapper;
 import com.ticketflow.ticket.repository.TicketRepository;
@@ -43,6 +44,11 @@ public class TicketService {
         
         TicketEntity ticket = ticketRepository.findByIdForUpdate(ticketId)
                 .orElseThrow(() -> new TicketNotFoundException(ticketId));
+
+        if (ticket.getStatus() != TicketState.AVAILABLE) {
+            log.warn("Ticket reservation failed: ticket already booked - ticketId={}, status={}", ticketId, ticket.getStatus());
+            throw new TicketAlreadyBookedException(ticketId);
+        }
 
         if (isWithinMinutesBefore(ticket.getConcert().getEventDate(), MINUTES_BEFORE_CONCERT)) {
             log.warn("Ticket reservation failed: too close to concert - ticketId={}", ticketId);
