@@ -2,6 +2,7 @@ package com.ticketflow.ticket.controller;
 
 import com.ticketflow.ticket.dto.request.ConcertCreateRequest;
 import com.ticketflow.ticket.dto.request.GenerateTicketsRequest;
+import com.ticketflow.ticket.dto.response.ConcertListResponse;
 import com.ticketflow.ticket.dto.response.ConcertResponse;
 import com.ticketflow.ticket.dto.response.SeatResponse;
 import com.ticketflow.ticket.service.ConcertService;
@@ -32,6 +33,11 @@ public class ConcertController {
     @GetMapping("/{id}")
     public ConcertResponse get(@PathVariable Long id) {
         return concertService.getConcert(id);
+    }
+
+    @GetMapping
+    public List<ConcertListResponse> getAll() {
+        return concertService.getAllConcerts();
     }
 
     @GetMapping("/{id}/seats")
