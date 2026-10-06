@@ -1,5 +1,6 @@
 package com.ticketflow.ticket.service;
 
+import com.ticketflow.ticket.cache.ConcertCacheService;
 import com.ticketflow.ticket.dto.request.ConcertCreateRequest;
 import com.ticketflow.ticket.dto.request.GenerateTicketsRequest;
 import com.ticketflow.ticket.dto.response.ConcertResponse;
@@ -34,6 +35,7 @@ public class ConcertService {
     private final SeatMapper seatMapper;
     private final ConcertFactory concertFactory;
     private final TicketFactory ticketFactory;
+    private final ConcertCacheService concertCacheService;
     
     private static final int MAX_TICKETS_PER_CONCERT = 100_000;
 
@@ -79,6 +81,8 @@ public class ConcertService {
         try {
             ticketRepository.saveAll(tickets);
             log.info("Successfully generated {} tickets for concert {}", tickets.size(), concertId);
+            // availableTickets изменился — инвалидируем кэш
+            concertCacheService.evict(concertId);
             return tickets.size();
         } catch (DataAccessException e) {
             log.error("Failed to generate tickets for concert {}", concertId, e);
@@ -101,17 +105,22 @@ public class ConcertService {
 
     @Transactional(readOnly = true)
     public ConcertResponse getConcert(Long concertId) {
-        ConcertEntity concert = concertRepository.findById(concertId)
-                .orElseThrow(() -> new ConcertNotFoundException(concertId));
+        // 1. Читаем из кэша
+        return concertCacheService.get(concertId).orElseGet(() -> {
+            // 2. Промах — идём в БД
+            ConcertEntity concert = concertRepository.findById(concertId)
+                    .orElseThrow(() -> new ConcertNotFoundException(concertId));
 
-        long available = ticketRepository
-                .countByConcertIdAndStatus(concertId, TicketState.AVAILABLE);
+            long available = ticketRepository
+                    .countByConcertIdAndStatus(concertId, TicketState.AVAILABLE);
 
-        return concertMapper.toResponse(concert, available);
+            ConcertResponse response = concertMapper.toResponse(concert, available);
+
+            // 3. Кладём результат в кэш
+            concertCacheService.put(concertId, response);
+            return response;
+        });
     }
 
-    @Transactional
-    public void incrementViews(Long concertId) {
-        concertRepository.incrementViews(concertId);
-    }
+
 }

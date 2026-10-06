@@ -31,7 +31,6 @@ public class ConcertController {
 
     @GetMapping("/{id}")
     public ConcertResponse get(@PathVariable Long id) {
-        concertService.incrementViews(id);
         return concertService.getConcert(id);
     }
 

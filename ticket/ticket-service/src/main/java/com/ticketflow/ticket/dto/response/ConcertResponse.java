@@ -7,6 +7,5 @@ public record ConcertResponse(
         String name,
         String venue,
         LocalDateTime eventDate,
-        Long views,
         long availableTickets
 ) {}

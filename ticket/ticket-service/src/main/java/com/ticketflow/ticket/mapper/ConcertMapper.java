@@ -13,7 +13,6 @@ public class ConcertMapper {
                 concert.getName(),
                 concert.getVenue(),
                 concert.getEventDate(),
-                concert.getViews(),
                 availableTickets
         );
     }
