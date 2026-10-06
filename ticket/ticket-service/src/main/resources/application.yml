@@ -6,6 +6,11 @@ server:
 spring:
   application:
     name: ticket-service
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      timeout: 2000ms
   datasource:
     url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/ticket_db}
     username: ${SPRING_DATASOURCE_USERNAME:uservnk}
@@ -52,6 +57,6 @@ resilience4j:
     instances:
       user-service:
         failureRateThreshold: 50        
-        waitDurationInOpenState: 30s    
+        waitDurationInOpenState: 10s
         slidingWindowSize: 10           
         minimumNumberOfCalls: 5

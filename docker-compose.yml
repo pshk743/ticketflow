@@ -75,6 +75,18 @@ services:
     networks:
       - ticketflow-network
 
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    networks:
+      - ticketflow-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
   ticket-service:
     build:
       context: .
@@ -84,6 +96,8 @@ services:
         condition: service_healthy
       eureka-server:
         condition: service_healthy
+      redis:
+        condition: service_healthy
     environment:
       SERVER_PORT: 8081
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-ticket:5432/ticket_db
@@ -92,6 +106,8 @@ services:
       FEIGN_TICKET_URL: http://ticket-service:8081
       USER_SERVICE_URL: http://user-service:8080
       EUREKA_SERVER_URL: http://eureka-server:8761/eureka/
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
     networks:
       - ticketflow-network
 

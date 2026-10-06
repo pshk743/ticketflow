@@ -56,16 +56,16 @@ resilience4j:
     instances:
       user-service:
         failureRateThreshold: 50
-        waitDurationInOpenState: 30s
+        waitDurationInOpenState: 10s
         slidingWindowSize: 10
         minimumNumberOfCalls: 5
       ticket-service:
         failureRateThreshold: 50
-        waitDurationInOpenState: 30s
+        waitDurationInOpenState: 10s
         slidingWindowSize: 10
         minimumNumberOfCalls: 5
       payment-processor:
         failureRateThreshold: 60
-        waitDurationInOpenState: 60s
+        waitDurationInOpenState: 10s
         slidingWindowSize: 15
         minimumNumberOfCalls: 8

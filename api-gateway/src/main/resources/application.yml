@@ -89,16 +89,16 @@ resilience4j:
     instances:
       user-service-cb:
         failureRateThreshold: 50
-        waitDurationInOpenState: 30s
+        waitDurationInOpenState: 10s
         slidingWindowSize: 10
         minimumNumberOfCalls: 5
       ticket-service-cb:
         failureRateThreshold: 50
-        waitDurationInOpenState: 30s
+        waitDurationInOpenState: 10s
         slidingWindowSize: 10
         minimumNumberOfCalls: 5
       payment-service-cb:
         failureRateThreshold: 50
-        waitDurationInOpenState: 30s
+        waitDurationInOpenState: 10s
         slidingWindowSize: 10
         minimumNumberOfCalls: 5
