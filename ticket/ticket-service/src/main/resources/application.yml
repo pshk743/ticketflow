@@ -46,6 +46,12 @@ feign:
 user-service:
   url: ${USER_SERVICE_URL:http://localhost:8080}
 
+app:
+  cache:
+    concerts:
+      ttl: 1m
+      key: concerts:all
+
 logging:
   level:
     root: INFO

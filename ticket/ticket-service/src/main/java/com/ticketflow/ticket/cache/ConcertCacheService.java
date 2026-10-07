@@ -2,6 +2,7 @@ package com.ticketflow.ticket.cache;
 
 import com.ticketflow.ticket.dto.response.ConcertListResponse;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 import java.time.Duration;
@@ -12,20 +13,23 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class ConcertCacheService {
 
-    private static final Duration TTL = Duration.ofMinutes(10);
-    private static final String CONCERTS_LIST = "concerts:all";
+    @Value("${app.cache.concerts.ttl}")
+    private Duration ttl;
+
+    @Value("${app.cache.concerts.key}")
+    private String key;
 
     private final RedisCache redisCache;
 
     public Optional<List<ConcertListResponse>> getAll() {
-        return redisCache.getList(CONCERTS_LIST, ConcertListResponse.class);
+        return redisCache.getList(key, ConcertListResponse.class);
     }
 
     public void putAll(List<ConcertListResponse> list) {
-        redisCache.put(CONCERTS_LIST, list, TTL);
+        redisCache.put(key, list, ttl);
     }
 
     public void evictAll() {
-        redisCache.evict(CONCERTS_LIST);
+        redisCache.evict(key);
     }
 }

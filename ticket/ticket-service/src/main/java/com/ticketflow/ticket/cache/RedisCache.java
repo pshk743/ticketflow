@@ -9,7 +9,6 @@ import org.springframework.stereotype.Service;
 import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
-import java.util.concurrent.Callable;
 
 @Slf4j
 @Service
@@ -20,41 +19,31 @@ public class RedisCache {
     private final ObjectMapper redisObjectMapper;
 
     public <T> Optional<List<T>> getList(String key, Class<T> elementType) {
-        return safe(() -> {
+        try {
             Object raw = redisTemplate.opsForValue().get(key);
-            if (raw == null) {
-                log.debug("Cache MISS key={}", key);
-                return Optional.empty();
-            }
-            log.debug("Cache HIT  key={}", key);
+            if (raw == null) return Optional.empty();
             var type = redisObjectMapper.getTypeFactory()
                     .constructCollectionType(List.class, elementType);
             return Optional.of(redisObjectMapper.convertValue(raw, type));
-        }, Optional.empty());
+        } catch (Exception e) {
+            log.warn("Redis read failed: {}", e.getMessage());
+            return Optional.empty();
+        }
     }
 
     public void put(String key, Object value, Duration ttl) {
-        safe(() -> {
+        try {
             redisTemplate.opsForValue().set(key, value, ttl);
-            log.debug("Cache PUT   key={}", key);
-            return null;
-        }, null);
+        } catch (Exception e) {
+            log.warn("Redis write failed: {}", e.getMessage());
+        }
     }
 
     public void evict(String key) {
-        safe(() -> {
-            redisTemplate.delete(key);
-            log.debug("Cache EVICT key={}", key);
-            return null;
-        }, null);
-    }
-
-    private <T> T safe(Callable<T> operation, T fallback) {
         try {
-            return operation.call();
+            redisTemplate.delete(key);
         } catch (Exception e) {
-            log.warn("Redis operation failed: {}", e.getMessage());
-            return fallback;
+            log.warn("Redis evict failed: {}", e.getMessage());
         }
     }
 }
