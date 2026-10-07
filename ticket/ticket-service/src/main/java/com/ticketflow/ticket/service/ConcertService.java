@@ -54,9 +54,6 @@ public class ConcertService {
 
     @Transactional
     public int generateTickets(Long concertId, GenerateTicketsRequest request) {
-        log.info("Starting ticket generation for concert {} - sector: {}, rows: {}, seats: {}", 
-            concertId, request.sector(), request.rows(), request.seatsInRow());
-
         ConcertEntity concert = concertRepository.findById(concertId)
                 .orElseThrow(() -> new ConcertNotFoundException(concertId));
 

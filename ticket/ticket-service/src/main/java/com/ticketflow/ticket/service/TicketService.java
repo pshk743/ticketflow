@@ -37,11 +37,7 @@ public class TicketService {
     @Transactional
     public ReservationResponse reserve(Long ticketId, ReserveTicketRequest request) {
         UserResponse user = userServiceClient.getUserById(request.userId());
-        if (user == null) {
-            log.warn("Ticket reservation failed: user not found - userId={}", request.userId());
-            throw new IllegalStateException("User not found: " + request.userId());
-        }
-        
+
         TicketEntity ticket = ticketRepository.findByIdForUpdate(ticketId)
                 .orElseThrow(() -> new TicketNotFoundException(ticketId));
 
