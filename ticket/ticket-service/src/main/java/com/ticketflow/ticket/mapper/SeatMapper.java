@@ -7,7 +7,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class SeatMapper {
 
-    public SeatResponse toResponse(TicketEntity ticket) {
+    public SeatResponse toSeatResponse(TicketEntity ticket) {
         return new SeatResponse(
                 ticket.getId(),
                 ticket.getSector(),

@@ -7,7 +7,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class ConcertMapper {
 
-    public ConcertResponse toResponse(ConcertEntity concert, long availableTickets) {
+    public ConcertResponse toConcertResponse(ConcertEntity concert, long availableTickets) {
         return new ConcertResponse(
                 concert.getId(),
                 concert.getName(),

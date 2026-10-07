@@ -56,7 +56,7 @@ public class PaymentService {
                 throw new IllegalArgumentException("Amount mismatch. Expected: " + ticket.price() + ", received: " + request.amount());
             }
 
-            ProcessPaymentRequest processorRequest = processorRequestMapper.toProcessorRequest(request);
+            ProcessPaymentRequest processorRequest = processorRequestMapper.toProcessPaymentRequest(request);
             ProcessPaymentResponse response = processorServiceClient.processPayment(processorRequest);
 
             if (response.success()) {

@@ -11,11 +11,11 @@ public class JwtTokenMapper {
     
     private final JwtUtil jwtUtil;
 
-    public JwtTokenPairResponse toTokenPair(Long userId, String username, String email) {
+    public JwtTokenPairResponse toJwtTokenPairResponse(Long userId, String username, String email) {
         return jwtUtil.generateTokenPair(userId, username, email);
     }
 
-    public JwtTokenPairResponse toTokenPair(Long userId, String username) {
+    public JwtTokenPairResponse toJwtTokenPairResponse(Long userId, String username) {
         return jwtUtil.generateTokenPair(userId, username, "");
     }
 }

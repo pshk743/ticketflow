@@ -49,7 +49,7 @@ public class ConcertService {
         ConcertEntity saved = concertRepository.save(concert);
         log.info("Created concert {} — {}", saved.getId(), saved.getName());
         concertCacheService.evictAll();
-        return concertMapper.toResponse(saved, 0);
+        return concertMapper.toConcertResponse(saved, 0);
     }
 
     @Transactional
@@ -94,7 +94,7 @@ public class ConcertService {
         return ticketRepository
                 .findByConcertIdOrderBySectorAscRowNumberAscSeatInRowAsc(concertId)
                 .stream()
-                .map(seatMapper::toResponse)
+                .map(seatMapper::toSeatResponse)
                 .toList();
     }
 
@@ -106,7 +106,7 @@ public class ConcertService {
         long available = ticketRepository
                 .countByConcertIdAndStatus(concertId, TicketState.AVAILABLE);
 
-        return concertMapper.toResponse(concert, available);
+        return concertMapper.toConcertResponse(concert, available);
     }
 
     @Transactional(readOnly = true)

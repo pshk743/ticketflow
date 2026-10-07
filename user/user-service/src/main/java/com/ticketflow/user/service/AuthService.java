@@ -65,7 +65,7 @@ public class AuthService {
         }
         
         log.info("User logged in: {}", request.email());
-        JwtTokenPairResponse tokenPair = jwtTokenMapper.toTokenPair(user.getId(), user.getUsername(), user.getEmail());
+        JwtTokenPairResponse tokenPair = jwtTokenMapper.toJwtTokenPairResponse(user.getId(), user.getUsername(), user.getEmail());
         return loginResponseMapper.toLoginResponse(tokenPair, user);
     }
 }

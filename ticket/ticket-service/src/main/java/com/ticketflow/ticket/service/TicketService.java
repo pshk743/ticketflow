@@ -96,7 +96,7 @@ public class TicketService {
     public TicketResponse getTicket(Long ticketId) {
         TicketEntity ticket = ticketRepository.findByIdWithConcert(ticketId)
                 .orElseThrow(() -> new TicketNotFoundException(ticketId));
-        return ticketMapper.toResponse(ticket);
+        return ticketMapper.toTicketResponse(ticket);
     }
 
     private boolean isWithinMinutesBefore(LocalDateTime eventDate, int minutes) {
