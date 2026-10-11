@@ -1,6 +1,6 @@
 package com.ticketflow.ticket.service;
 
-import com.ticketflow.ticket.api.dto.request.ReserveTicketRequest;
+import com.ticketflow.ticket.dto.request.ReserveTicketRequest;
 import com.ticketflow.ticket.api.dto.response.ReservationResponse;
 import com.ticketflow.ticket.api.dto.response.TicketResponse;
 import com.ticketflow.ticket.client.UserServiceClient;

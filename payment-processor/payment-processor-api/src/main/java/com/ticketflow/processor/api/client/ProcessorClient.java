@@ -10,5 +10,5 @@ import org.springframework.web.bind.annotation.RequestBody;
 public interface ProcessorClient {
 
     @PostMapping("/api/processor/process")
-    ProcessPaymentResponse processPayment(@RequestBody ProcessPaymentRequest request);
+    ProcessPaymentResponse process(@RequestBody ProcessPaymentRequest request);
 }

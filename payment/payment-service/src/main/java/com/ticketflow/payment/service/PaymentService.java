@@ -57,7 +57,7 @@ public class PaymentService {
             }
 
             ProcessPaymentRequest processorRequest = processorRequestMapper.toProcessPaymentRequest(request);
-            ProcessPaymentResponse response = processorServiceClient.processPayment(processorRequest);
+            ProcessPaymentResponse response = processorServiceClient.process(processorRequest);
 
             if (response.success()) {
                 ticketServiceClient.payForTicket(request.ticketId());

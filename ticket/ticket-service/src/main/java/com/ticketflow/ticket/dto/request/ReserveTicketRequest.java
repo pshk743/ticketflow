@@ -1,4 +1,4 @@
-package com.ticketflow.ticket.api.dto.request;
+package com.ticketflow.ticket.dto.request;
 
 import jakarta.validation.constraints.NotNull;
 

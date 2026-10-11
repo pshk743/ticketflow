@@ -15,16 +15,16 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/auth")
 @RequiredArgsConstructor
 public class AuthController {
-    
+
     private final AuthService authService;
-    
+
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
     public RegisterResponse register(@RequestBody RegisterRequest request) {
         log.info("Register request for username: {}", request.username());
         return authService.register(request);
     }
-    
+
     @PostMapping("/login")
     public LoginResponse login(@RequestBody LoginRequest request) {
         log.info("Login request for email: {}", request.email());

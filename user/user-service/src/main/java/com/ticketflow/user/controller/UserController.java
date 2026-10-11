@@ -45,7 +45,7 @@ public class UserController {
         } else {
             log.info("Service-to-service request: Update user {}", userId);
         }
-        
+
         log.info("User updated successfully: {}", userId);
         return userService.updateUser(userId, request);
     }
@@ -64,7 +64,7 @@ public class UserController {
         } else {
             log.info("Service-to-service request: Delete user {}", userId);
         }
-        
+
         userService.deleteUser(userId);
         log.info("User deleted successfully: {}", userId);
     }
