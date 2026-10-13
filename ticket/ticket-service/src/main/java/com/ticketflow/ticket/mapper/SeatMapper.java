@@ -2,6 +2,7 @@ package com.ticketflow.ticket.mapper;
 
 import com.ticketflow.ticket.dto.response.SeatResponse;
 import com.ticketflow.ticket.entity.TicketEntity;
+import com.ticketflow.ticket.enums.TicketState;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -13,7 +14,7 @@ public class SeatMapper {
                 ticket.getSector(),
                 ticket.getRowNumber(),
                 ticket.getSeatInRow(),
-                ticket.getStatus()
+                ticket.getStatus() == TicketState.AVAILABLE
         );
     }
 }
