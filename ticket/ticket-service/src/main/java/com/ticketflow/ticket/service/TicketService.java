@@ -13,7 +13,6 @@ import com.ticketflow.ticket.mapper.ReservationMapper;
 import com.ticketflow.ticket.mapper.TicketMapper;
 import com.ticketflow.ticket.repository.TicketRepository;
 import com.ticketflow.ticket.statemachine.TicketStateMachine;
-import com.ticketflow.user.dto.response.UserResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -36,6 +35,8 @@ public class TicketService {
 
     @Transactional
     public ReservationResponse reserve(Long ticketId, ReserveTicketRequest request) {
+        userServiceClient.getUserById(request.userId());
+
         TicketEntity ticket = ticketRepository.findByIdForUpdate(ticketId)
                 .orElseThrow(() -> new TicketNotFoundException(ticketId));
 

@@ -3,7 +3,6 @@ package com.ticketflow.payment.service;
 import com.ticketflow.processor.api.dto.request.ProcessPaymentRequest;
 import com.ticketflow.processor.api.dto.response.ProcessPaymentResponse;
 import com.ticketflow.ticket.api.dto.response.TicketResponse;
-import com.ticketflow.user.dto.response.UserResponse;
 import com.ticketflow.payment.client.ProcessorServiceClient;
 import com.ticketflow.payment.client.TicketServiceClient;
 import com.ticketflow.payment.client.UserServiceClient;
@@ -14,6 +13,7 @@ import com.ticketflow.payment.mapper.TransactionResponseMapper;
 import com.ticketflow.payment.mapper.PaymentResponseMapper;
 import com.ticketflow.payment.mapper.ProcessorRequestMapper;
 import com.ticketflow.payment.exception.DownstreamServiceException;
+import com.ticketflow.payment.exception.InvalidPaymentDataException;
 import com.ticketflow.payment.entity.TransactionEntity;
 import com.ticketflow.payment.repository.TransactionRepository;
 import lombok.RequiredArgsConstructor;
@@ -38,11 +38,7 @@ public class PaymentService {
     @Transactional
     public PaymentResponse processPayment(PaymentProcessRequest request) {
         try {
-            UserResponse user = userServiceClient.getUserById(request.userId());
-            if (user == null) {
-                log.warn("Payment failed: user not found - userId={}", request.userId());
-                throw new IllegalStateException("User not found: " + request.userId());
-            }
+            userServiceClient.getUserById(request.userId());
 
             TicketResponse ticket = ticketServiceClient.getTicket(request.ticketId());
             
@@ -71,6 +67,8 @@ public class PaymentService {
             
         } catch (DownstreamServiceException e) {
             log.warn("Downstream service unavailable: {}", e.getServiceName());
+            throw e;
+        } catch (InvalidPaymentDataException e) {
             throw e;
         } catch (Exception e) {
             log.error("Payment processing error: userId={}, ticketId={}, reason={}", request.userId(), request.ticketId(), e.getMessage());

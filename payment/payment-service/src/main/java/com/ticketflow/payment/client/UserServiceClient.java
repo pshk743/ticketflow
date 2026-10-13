@@ -1,8 +1,10 @@
 package com.ticketflow.payment.client;
 
 import com.ticketflow.payment.exception.DownstreamServiceException;
+import com.ticketflow.payment.exception.InvalidPaymentDataException;
 import com.ticketflow.user.client.UserClient;
 import com.ticketflow.user.dto.response.UserResponse;
+import feign.FeignException;
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -18,7 +20,12 @@ public class UserServiceClient {
     @CircuitBreaker(name = "user-service", fallbackMethod = "getUserFallback")
     public UserResponse getUserById(Long userId) {
         log.debug("Getting user by id: {}", userId);
-        return userClient.getUserById(userId);
+        try {
+            return userClient.getUserById(userId);
+        } catch (FeignException.NotFound ex) {
+            log.warn("User not found: userId={}", userId);
+            throw new InvalidPaymentDataException("User not found: " + userId);
+        }
     }
 
     private UserResponse getUserFallback(Long userId, Exception ex) {

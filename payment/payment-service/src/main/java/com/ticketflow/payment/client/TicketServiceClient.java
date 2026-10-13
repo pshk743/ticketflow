@@ -1,8 +1,10 @@
 package com.ticketflow.payment.client;
 
 import com.ticketflow.payment.exception.DownstreamServiceException;
+import com.ticketflow.payment.exception.InvalidPaymentDataException;
 import com.ticketflow.ticket.api.client.TicketClient;
 import com.ticketflow.ticket.api.dto.response.TicketResponse;
+import feign.FeignException;
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -18,7 +20,12 @@ public class TicketServiceClient {
     @CircuitBreaker(name = "ticket-service", fallbackMethod = "getTicketFallback")
     public TicketResponse getTicket(Long ticketId) {
         log.debug("Getting ticket by id: {}", ticketId);
-        return ticketClient.getTicket(ticketId);
+        try {
+            return ticketClient.getTicket(ticketId);
+        } catch (FeignException.NotFound ex) {
+            log.warn("Ticket not found: ticketId={}", ticketId);
+            throw new InvalidPaymentDataException("Ticket not found: " + ticketId);
+        }
     }
 
     @CircuitBreaker(name = "ticket-service", fallbackMethod = "payForTicketFallback")
