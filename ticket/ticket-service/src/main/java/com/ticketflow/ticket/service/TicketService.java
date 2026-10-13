@@ -36,8 +36,6 @@ public class TicketService {
 
     @Transactional
     public ReservationResponse reserve(Long ticketId, ReserveTicketRequest request) {
-        UserResponse user = userServiceClient.getUserById(request.userId());
-
         TicketEntity ticket = ticketRepository.findByIdForUpdate(ticketId)
                 .orElseThrow(() -> new TicketNotFoundException(ticketId));
 
