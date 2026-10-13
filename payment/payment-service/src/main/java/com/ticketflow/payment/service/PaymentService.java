@@ -47,6 +47,12 @@ public class PaymentService {
                 throw new IllegalStateException("Ticket must be reserved first. Current status: " + ticket.status());
             }
 
+            if (ticket.userId() == null || !ticket.userId().equals(request.userId())) {
+                log.warn("Payment failed: ticket reserved by another user - ticketId={}, ticketUserId={}, requestUserId={}",
+                        request.ticketId(), ticket.userId(), request.userId());
+                throw new SecurityException("Ticket is reserved by another user");
+            }
+
             if (ticket.price().compareTo(request.amount()) != 0) {
                 log.warn("Payment failed: amount mismatch - expected={}, received={}, ticketId={}", ticket.price(), request.amount(), request.ticketId());
                 throw new IllegalArgumentException("Amount mismatch. Expected: " + ticket.price() + ", received: " + request.amount());
@@ -69,6 +75,8 @@ public class PaymentService {
             log.warn("Downstream service unavailable: {}", e.getServiceName());
             throw e;
         } catch (InvalidPaymentDataException e) {
+            throw e;
+        } catch (SecurityException e) {
             throw e;
         } catch (Exception e) {
             log.error("Payment processing error: userId={}, ticketId={}, reason={}", request.userId(), request.ticketId(), e.getMessage());
