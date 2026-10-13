@@ -37,10 +37,11 @@ spring:
                   - 503
                   - 504
 
+        # /api/tickets/*/pay is intentionally NOT exposed — only payment-service may call it via Feign
         - id: ticket-service
           uri: lb://ticket-service
           predicates:
-            - Path=/api/tickets/**,/api/concerts/**
+            - Path=/api/tickets/*,/api/tickets/*/reserve,/api/tickets/*/cancel,/api/concerts/**
           filters:
             - name: CircuitBreaker
               args:
