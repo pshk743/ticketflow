@@ -4,6 +4,7 @@ import com.ticketflow.ticket.entity.TicketEntity;
 import com.ticketflow.ticket.enums.TicketEvent;
 import com.ticketflow.ticket.enums.TicketState;
 import com.ticketflow.ticket.exception.InvalidStateTransitionException;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
@@ -11,6 +12,13 @@ import java.util.Map;
 
 @Component
 public class TicketStateMachine {
+
+    private final int reservationTtlMinutes;
+
+    public TicketStateMachine(
+            @Value("${app.reservation.ttl-minutes:10}") int reservationTtlMinutes) {
+        this.reservationTtlMinutes = reservationTtlMinutes;
+    }
 
     private static final Map<TicketState, Map<TicketEvent, TicketState>> TRANSITIONS = Map.of(
             TicketState.AVAILABLE, Map.of(
@@ -44,7 +52,7 @@ public class TicketStateMachine {
     private void applySideEffects(TicketEntity ticket, TicketEvent event) {
         switch (event) {
             case RESERVE:
-                ticket.setReservedUntil(LocalDateTime.now().plusSeconds(60));
+                ticket.setReservedUntil(LocalDateTime.now().plusMinutes(reservationTtlMinutes));
                 break;
             case PAY:
                 ticket.setReservedUntil(null);

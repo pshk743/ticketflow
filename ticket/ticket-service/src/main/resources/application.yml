@@ -47,6 +47,8 @@ user-service:
   url: ${USER_SERVICE_URL:http://localhost:8080}
 
 app:
+  reservation:
+    ttl-minutes: ${RESERVATION_TTL_MINUTES:10}
   cache:
     concerts:
       ttl: 1m

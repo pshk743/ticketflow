@@ -108,6 +108,7 @@ services:
       EUREKA_SERVER_URL: http://eureka-server:8761/eureka/
       REDIS_HOST: redis
       REDIS_PORT: 6379
+      RESERVATION_TTL_MINUTES: 10
     networks:
       - ticketflow-network
 
