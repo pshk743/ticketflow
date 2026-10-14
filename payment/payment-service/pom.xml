@@ -66,6 +66,12 @@
         </dependency>
 
         <dependency>
+            <groupId>com.gruelbox</groupId>
+            <artifactId>transactionoutbox-spring</artifactId>
+            <version>6.1.653</version>
+        </dependency>
+
+        <dependency>
             <groupId>org.postgresql</groupId>
             <artifactId>postgresql</artifactId>
             <scope>runtime</scope>

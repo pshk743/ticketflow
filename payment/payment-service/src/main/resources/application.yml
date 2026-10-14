@@ -46,10 +46,14 @@ springdoc:
   api-docs:
     path: /v3/api-docs
 
+outbox:
+  flush-interval-ms: 60000
+
 logging:
   level:
     com.ticketflow: DEBUG
     org.springframework.cloud.openfeign: DEBUG
+    com.gruelbox.transactionoutbox: INFO
 
 resilience4j:
   circuitbreaker:
