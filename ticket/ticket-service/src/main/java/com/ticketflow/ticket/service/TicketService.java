@@ -81,7 +81,6 @@ public class TicketService {
             throw new IllegalStateException("Ticket cannot be cancelled within " + MINUTES_BEFORE_CONCERT + " minutes before concert");
         }
 
-        // RESERVED + CANCEL → AVAILABLE (seat becomes free again)
         stateMachine.apply(ticket, TicketEvent.CANCEL);
         ticketRepository.save(ticket);
 
