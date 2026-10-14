@@ -3,6 +3,7 @@ package com.ticketflow.user.controller;
 import com.ticketflow.user.dto.request.UpdateUserRequest;
 import com.ticketflow.user.dto.response.UserListResponse;
 import com.ticketflow.user.dto.response.UserResponse;
+import com.ticketflow.user.exception.ForbiddenAccessException;
 import com.ticketflow.user.service.UserService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -36,17 +37,7 @@ public class UserController {
             @RequestBody UpdateUserRequest request,
             @RequestHeader(value = "X-User-Id", required = false) Long currentUserId) {
 
-        if (currentUserId != null) {
-            log.info("Gateway request: Update user {} by user {}", userId, currentUserId);
-            if (!currentUserId.equals(userId)) {
-                log.warn("User {} tried to update user {}", currentUserId, userId);
-                throw new SecurityException("Forbidden access");
-            }
-        } else {
-            log.info("Service-to-service request: Update user {}", userId);
-        }
-
-        log.info("User updated successfully: {}", userId);
+        assertCanModifyUser(userId, currentUserId, "update");
         return userService.updateUser(userId, request);
     }
 
@@ -55,17 +46,20 @@ public class UserController {
             @PathVariable Long userId,
             @RequestHeader(value = "X-User-Id", required = false) Long currentUserId) {
 
-        if (currentUserId != null) {
-            log.info("Gateway request: Delete user {} by user {}", userId, currentUserId);
-            if (!currentUserId.equals(userId)) {
-                log.warn("User {} tried to delete user {}", currentUserId, userId);
-                throw new SecurityException("Forbidden access");
-            }
-        } else {
-            log.info("Service-to-service request: Delete user {}", userId);
-        }
-
+        assertCanModifyUser(userId, currentUserId, "delete");
         userService.deleteUser(userId);
         log.info("User deleted successfully: {}", userId);
+    }
+
+    private void assertCanModifyUser(Long targetUserId, Long currentUserId, String action) {
+        if (currentUserId == null) {
+            log.info("Service-to-service request: {} user {}", action, targetUserId);
+            return;
+        }
+        if (!currentUserId.equals(targetUserId)) {
+            log.warn("User {} tried to {} user {}", currentUserId, action, targetUserId);
+            throw new ForbiddenAccessException("You can only " + action + " your own account");
+        }
+        log.info("Gateway request: {} user {} by owner {}", action, targetUserId, currentUserId);
     }
 }

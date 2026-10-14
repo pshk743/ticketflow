@@ -9,6 +9,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 @FeignClient(name = "payment-processor-service", url = "${feign.processor.url:http://localhost:8083}")
 public interface ProcessorClient {
 
-    @PostMapping("/api/processor/process")
-    ProcessPaymentResponse process(@RequestBody ProcessPaymentRequest request);
+    @PostMapping("/api/processor/charge")
+    ProcessPaymentResponse charge(@RequestBody ProcessPaymentRequest request);
 }

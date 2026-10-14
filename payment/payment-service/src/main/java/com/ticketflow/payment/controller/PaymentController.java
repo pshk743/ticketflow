@@ -3,6 +3,7 @@ package com.ticketflow.payment.controller;
 import com.ticketflow.payment.dto.request.PaymentProcessRequest;
 import com.ticketflow.payment.dto.response.PaymentResponse;
 import com.ticketflow.payment.dto.response.TransactionResponse;
+import com.ticketflow.payment.exception.ForbiddenAccessException;
 import com.ticketflow.payment.exception.InvalidPaymentDataException;
 import com.ticketflow.payment.service.PaymentService;
 import jakarta.validation.Valid;
@@ -53,7 +54,7 @@ public class PaymentController {
         if (currentUserId != null) {
             if (requestUserId != null && !currentUserId.equals(requestUserId)) {
                 log.warn("User {} tried to pay as user {}", currentUserId, requestUserId);
-                throw new SecurityException("Forbidden access");
+                throw new ForbiddenAccessException("You can only pay with your own account");
             }
             return currentUserId;
         }

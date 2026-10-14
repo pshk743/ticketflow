@@ -3,6 +3,7 @@ package com.ticketflow.ticket.controller;
 import com.ticketflow.ticket.dto.request.ReserveTicketRequest;
 import com.ticketflow.ticket.api.dto.response.ReservationResponse;
 import com.ticketflow.ticket.api.dto.response.TicketResponse;
+import com.ticketflow.ticket.exception.ForbiddenAccessException;
 import com.ticketflow.ticket.exception.InvalidTicketDataException;
 import com.ticketflow.ticket.service.TicketService;
 import lombok.RequiredArgsConstructor;
@@ -44,7 +45,7 @@ public class TicketController {
         if (currentUserId != null) {
             if (requestUserId != null && !currentUserId.equals(requestUserId)) {
                 log.warn("User {} tried to reserve ticket as user {}", currentUserId, requestUserId);
-                throw new SecurityException("Forbidden access");
+                throw new ForbiddenAccessException("You can only reserve tickets for your own account");
             }
             return currentUserId;
         }

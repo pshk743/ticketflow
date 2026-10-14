@@ -15,15 +15,15 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class ProcessorController {
 
-    @PostMapping("/process")
-    public ProcessPaymentResponse processPayment(@Valid @RequestBody ProcessPaymentRequest request) {
-        log.info("Processing payment: ticketId={}, amount={}, method={}",
+    @PostMapping("/charge")
+    public ProcessPaymentResponse charge(@Valid @RequestBody ProcessPaymentRequest request) {
+        log.info("Charging payment: ticketId={}, amount={}, method={}",
             request.ticketId(), request.amount(), request.method());
 
         boolean success = Math.random() > 0.1;
         String transactionId = "TXN-" + UUID.randomUUID().toString().substring(0, 8);
 
-        log.info("Payment processed - success: {}, transactionId: {}", success, transactionId);
+        log.info("Charge result - success: {}, transactionId: {}", success, transactionId);
 
         return new ProcessPaymentResponse(success, transactionId);
     }

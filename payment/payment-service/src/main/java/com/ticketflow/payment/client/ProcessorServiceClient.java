@@ -16,13 +16,13 @@ public class ProcessorServiceClient {
 
     private final ProcessorClient processorClient;
 
-    @CircuitBreaker(name = "payment-processor", fallbackMethod = "processFallback")
-    public ProcessPaymentResponse process(ProcessPaymentRequest request) {
-        log.debug("Processing payment request: {}", request);
-        return processorClient.process(request);
+    @CircuitBreaker(name = "payment-processor", fallbackMethod = "chargeFallback")
+    public ProcessPaymentResponse charge(ProcessPaymentRequest request) {
+        log.debug("Charging via payment-processor: {}", request);
+        return processorClient.charge(request);
     }
 
-    private ProcessPaymentResponse processFallback(ProcessPaymentRequest request, Exception ex) {
+    private ProcessPaymentResponse chargeFallback(ProcessPaymentRequest request, Exception ex) {
         log.warn("Payment processor temporarily unavailable for request: {}, error: {}", request, ex.getMessage());
         throw new DownstreamServiceException("payment-processor", "Payment processor temporarily unavailable", ex);
     }

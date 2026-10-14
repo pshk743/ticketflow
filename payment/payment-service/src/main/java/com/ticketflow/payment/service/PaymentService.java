@@ -13,6 +13,7 @@ import com.ticketflow.payment.mapper.TransactionResponseMapper;
 import com.ticketflow.payment.mapper.PaymentResponseMapper;
 import com.ticketflow.payment.mapper.ProcessorRequestMapper;
 import com.ticketflow.payment.exception.DownstreamServiceException;
+import com.ticketflow.payment.exception.ForbiddenAccessException;
 import com.ticketflow.payment.exception.InvalidPaymentDataException;
 import com.ticketflow.payment.entity.TransactionEntity;
 import com.ticketflow.payment.repository.TransactionRepository;
@@ -34,14 +35,14 @@ public class PaymentService {
     private final PaymentResponseMapper paymentResponseMapper;
     private final ProcessorRequestMapper processorRequestMapper;
     private final TransactionRepository transactionRepository;
+    private final PaymentTransactionService paymentTransactionService;
 
-    @Transactional
     public PaymentResponse processPayment(PaymentProcessRequest request) {
         try {
             userServiceClient.getUserById(request.userId());
 
             TicketResponse ticket = ticketServiceClient.getTicket(request.ticketId());
-            
+
             if (!"RESERVED".equals(ticket.status())) {
                 log.warn("Payment failed: ticket not reserved - ticketId={}, status={}", request.ticketId(), ticket.status());
                 throw new IllegalStateException("Ticket must be reserved first. Current status: " + ticket.status());
@@ -50,7 +51,7 @@ public class PaymentService {
             if (ticket.userId() == null || !ticket.userId().equals(request.userId())) {
                 log.warn("Payment failed: ticket reserved by another user - ticketId={}, ticketUserId={}, requestUserId={}",
                         request.ticketId(), ticket.userId(), request.userId());
-                throw new SecurityException("Ticket is reserved by another user");
+                throw new ForbiddenAccessException("You can only pay for your own reserved ticket");
             }
 
             if (ticket.price().compareTo(request.amount()) != 0) {
@@ -59,32 +60,20 @@ public class PaymentService {
             }
 
             ProcessPaymentRequest processorRequest = processorRequestMapper.toProcessPaymentRequest(request);
-            ProcessPaymentResponse response = processorServiceClient.process(processorRequest);
+            ProcessPaymentResponse response = processorServiceClient.charge(processorRequest);
 
-            if (response.success()) {
-                ticketServiceClient.payForTicket(request.ticketId());
-            }
+            return paymentTransactionService.persistPaymentAndScheduleTicketPaid(request, response);
 
-            TransactionEntity transaction = toSuccessTransaction(request, response);
-            transactionRepository.save(transaction);
-            log.info("Payment processed: ticketId={}, userId={}, txId={}", request.ticketId(), request.userId(), response.transactionId());
-            
-            return paymentResponseMapper.toPaymentResponse(transaction);
-            
         } catch (DownstreamServiceException e) {
             log.warn("Downstream service unavailable: {}", e.getServiceName());
             throw e;
         } catch (InvalidPaymentDataException e) {
             throw e;
-        } catch (SecurityException e) {
+        } catch (ForbiddenAccessException e) {
             throw e;
         } catch (Exception e) {
             log.error("Payment processing error: userId={}, ticketId={}, reason={}", request.userId(), request.ticketId(), e.getMessage());
-
-            TransactionEntity failedTransaction = toFailedTransaction(request);
-            transactionRepository.save(failedTransaction);
-            
-            return paymentResponseMapper.toPaymentResponse(failedTransaction);
+            return paymentTransactionService.persistFailedPayment(request);
         }
     }
 
@@ -100,27 +89,5 @@ public class PaymentService {
         TransactionEntity transaction = transactionRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("Payment not found with id: " + id));
         return paymentResponseMapper.toPaymentResponse(transaction);
-    }
-
-    private TransactionEntity toSuccessTransaction(PaymentProcessRequest request, ProcessPaymentResponse response) {
-        return TransactionEntity.builder()
-            .userId(request.userId())
-            .ticketId(request.ticketId())
-            .amount(request.amount())
-            .paymentMethod(request.paymentMethod())
-            .success(response.success())
-            .transactionId(response.transactionId())
-            .build();
-    }
-
-    private TransactionEntity toFailedTransaction(PaymentProcessRequest request) {
-        return TransactionEntity.builder()
-            .userId(request.userId())
-            .ticketId(request.ticketId())
-            .amount(request.amount())
-            .paymentMethod(request.paymentMethod())
-            .success(false)
-            .transactionId("FAILED-" + System.currentTimeMillis())
-            .build();
     }
 }
