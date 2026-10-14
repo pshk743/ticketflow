@@ -28,7 +28,7 @@ public class TransactionOutboxConfig {
                 .persistor(Persistor.forDialect(Dialect.POSTGRESQL_9))
                 .initializeImmediately(true)
                 .attemptFrequency(Duration.ofMinutes(1))
-                .blockAfterAttempts(9)
+                .blockAfterAttempts(Integer.MAX_VALUE)
                 .build();
     }
 }
