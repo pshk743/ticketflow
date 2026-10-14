@@ -22,16 +22,14 @@ public class TicketStateMachine {
 
     private static final Map<TicketState, Map<TicketEvent, TicketState>> TRANSITIONS = Map.of(
             TicketState.AVAILABLE, Map.of(
-                    TicketEvent.RESERVE, TicketState.RESERVED,
-                    TicketEvent.CANCEL,  TicketState.CANCELLED
+                    TicketEvent.RESERVE, TicketState.RESERVED
             ),
             TicketState.RESERVED, Map.of(
                     TicketEvent.PAY,    TicketState.PAID,
-                    TicketEvent.CANCEL, TicketState.AVAILABLE
+                    TicketEvent.CANCEL, TicketState.AVAILABLE,
+                    TicketEvent.EXPIRE, TicketState.AVAILABLE
             ),
-            TicketState.PAID, Map.of(
-                    TicketEvent.CANCEL, TicketState.CANCELLED
-            ),
+            TicketState.PAID, Map.of(),
             TicketState.CANCELLED, Map.of()
     );
 
@@ -58,6 +56,7 @@ public class TicketStateMachine {
                 ticket.setReservedUntil(null);
                 break;
             case CANCEL:
+            case EXPIRE:
                 ticket.setUserId(null);
                 ticket.setReservedUntil(null);
                 break;

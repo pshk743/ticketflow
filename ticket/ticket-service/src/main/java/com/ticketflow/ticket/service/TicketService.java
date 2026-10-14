@@ -69,15 +69,23 @@ public class TicketService {
         TicketEntity ticket = ticketRepository.findByIdForUpdate(ticketId)
                 .orElseThrow(() -> new TicketNotFoundException(ticketId));
 
+        if (ticket.getStatus() != TicketState.RESERVED) {
+            log.warn("Cancel reservation failed: ticket not reserved - ticketId={}, status={}",
+                    ticketId, ticket.getStatus());
+            throw new IllegalStateException(
+                    "Only a reserved ticket can be cancelled. Current status: " + ticket.getStatus());
+        }
+
         if (isWithinMinutesBefore(ticket.getConcert().getEventDate(), MINUTES_BEFORE_CONCERT)) {
             log.warn("Ticket cancellation failed: too close to concert - ticketId={}", ticketId);
             throw new IllegalStateException("Ticket cannot be cancelled within " + MINUTES_BEFORE_CONCERT + " minutes before concert");
         }
 
+        // RESERVED + CANCEL → AVAILABLE (seat becomes free again)
         stateMachine.apply(ticket, TicketEvent.CANCEL);
         ticketRepository.save(ticket);
 
-        log.info("Ticket cancelled: ticketId={}", ticketId);
+        log.info("Reservation cancelled, ticket available again: ticketId={}", ticketId);
     }
 
     @Transactional(readOnly = true)
