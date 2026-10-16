@@ -25,9 +25,13 @@ public class TicketStateMachine {
                     TicketEvent.RESERVE, TicketState.RESERVED
             ),
             TicketState.RESERVED, Map.of(
-                    TicketEvent.PAY,    TicketState.PAID,
+                    TicketEvent.START_PAYMENT, TicketState.PENDING,
                     TicketEvent.CANCEL, TicketState.AVAILABLE,
                     TicketEvent.EXPIRE, TicketState.AVAILABLE
+            ),
+            TicketState.PENDING, Map.of(
+                    TicketEvent.PAY, TicketState.PAID,
+                    TicketEvent.ABORT_PAYMENT, TicketState.RESERVED
             ),
             TicketState.PAID, Map.of(),
             TicketState.CANCELLED, Map.of()
@@ -50,6 +54,8 @@ public class TicketStateMachine {
     private void applySideEffects(TicketEntity ticket, TicketEvent event) {
         switch (event) {
             case RESERVE:
+            case START_PAYMENT:
+            case ABORT_PAYMENT:
                 ticket.setReservedUntil(LocalDateTime.now().plusMinutes(reservationTtlMinutes));
                 break;
             case PAY:

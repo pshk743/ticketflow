@@ -11,6 +11,12 @@ public interface TicketClient {
     @GetMapping("/api/tickets/{id}")
     TicketResponse getTicket(@PathVariable("id") Long id);
 
+    @PostMapping("/api/tickets/{id}/payment/start")
+    ReservationResponse startPayment(@PathVariable("id") Long ticketId);
+
     @PostMapping("/api/tickets/{id}/pay")
     ReservationResponse payForTicket(@PathVariable("id") Long ticketId);
+
+    @PostMapping("/api/tickets/{id}/payment/abort")
+    ReservationResponse abortPayment(@PathVariable("id") Long ticketId);
 }

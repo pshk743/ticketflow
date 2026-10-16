@@ -14,7 +14,6 @@ public interface TicketRepository extends JpaRepository<TicketEntity, Long> {
 
     @EntityGraph(attributePaths = "concert")
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-
     @Query("SELECT t FROM TicketEntity t WHERE t.id = :id")
     Optional<TicketEntity> findByIdForUpdate(@Param("id") Long id);
 
@@ -24,11 +23,11 @@ public interface TicketRepository extends JpaRepository<TicketEntity, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("""
         SELECT t FROM TicketEntity t
-         WHERE t.status = :reserved
+         WHERE t.status = :status
            AND t.reservedUntil < :now
         """)
-    List<TicketEntity> findExpiredReservationsForUpdate(@Param("reserved") TicketState reserved,
-                                                        @Param("now") LocalDateTime now);
+    List<TicketEntity> findExpiredByStatusForUpdate(@Param("status") TicketState status,
+                                                    @Param("now") LocalDateTime now);
 
     @Query("SELECT t FROM TicketEntity t JOIN FETCH t.concert WHERE t.concert.id = :concertId ORDER BY t.sector ASC, t.rowNumber ASC, t.seatInRow ASC")
     List<TicketEntity> findByConcertIdOrderBySectorAscRowNumberAscSeatInRowAsc(@Param("concertId") Long concertId);

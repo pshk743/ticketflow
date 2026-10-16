@@ -3,8 +3,6 @@ package com.ticketflow.ticket.controller;
 import com.ticketflow.ticket.dto.request.ReserveTicketRequest;
 import com.ticketflow.ticket.api.dto.response.ReservationResponse;
 import com.ticketflow.ticket.api.dto.response.TicketResponse;
-import com.ticketflow.ticket.exception.ForbiddenAccessException;
-import com.ticketflow.ticket.exception.InvalidTicketDataException;
 import com.ticketflow.ticket.service.TicketService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -25,10 +23,13 @@ public class TicketController {
 
     @PostMapping("/{id}/reserve")
     public ReservationResponse reserveTicket(@PathVariable("id") Long ticketId,
-                                             @RequestBody(required = false) ReserveTicketRequest request,
-                                             @RequestHeader(value = "X-User-Id", required = false) Long currentUserId) {
-        Long userId = resolveUserId(currentUserId, request != null ? request.userId() : null);
+                                             @RequestHeader("X-User-Id") Long userId) {
         return ticketService.reserve(ticketId, new ReserveTicketRequest(userId));
+    }
+
+    @PostMapping("/{id}/payment/start")
+    public ReservationResponse startPayment(@PathVariable("id") Long ticketId) {
+        return ticketService.startPayment(ticketId);
     }
 
     @PostMapping("/{id}/pay")
@@ -36,22 +37,13 @@ public class TicketController {
         return ticketService.pay(ticketId);
     }
 
+    @PostMapping("/{id}/payment/abort")
+    public ReservationResponse abortPayment(@PathVariable("id") Long ticketId) {
+        return ticketService.abortPayment(ticketId);
+    }
+
     @PostMapping("/{id}/cancel")
     public void cancelReservation(@PathVariable("id") Long ticketId) {
         ticketService.cancel(ticketId);
-    }
-
-    private Long resolveUserId(Long currentUserId, Long requestUserId) {
-        if (currentUserId != null) {
-            if (requestUserId != null && !currentUserId.equals(requestUserId)) {
-                log.warn("User {} tried to reserve ticket as user {}", currentUserId, requestUserId);
-                throw new ForbiddenAccessException("You can only reserve tickets for your own account");
-            }
-            return currentUserId;
-        }
-        if (requestUserId == null) {
-            throw new InvalidTicketDataException("userId is required");
-        }
-        return requestUserId;
     }
 }

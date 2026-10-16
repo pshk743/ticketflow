@@ -39,28 +39,68 @@ public class TicketService {
     }
 
     @Transactional
-    public ReservationResponse pay(Long ticketId) {
+    public ReservationResponse startPayment(Long ticketId) {
         TicketEntity ticket = ticketRepository.findByIdForUpdate(ticketId)
                 .orElseThrow(() -> new TicketNotFoundException(ticketId));
 
         if (ticket.getStatus() != TicketState.RESERVED) {
-            log.warn("Payment failed: ticket not in RESERVED state - ticketId={}, status={}", ticketId, ticket.getStatus());
+            log.warn("Start payment failed: ticket not RESERVED - ticketId={}, status={}", ticketId, ticket.getStatus());
             throw new IllegalStateException("Ticket must be reserved before payment. Current status: " + ticket.getStatus());
         }
 
         if (ticket.getReservedUntil() != null && !ticket.getReservedUntil().isAfter(LocalDateTime.now())) {
-            ticket.setStatus(TicketState.AVAILABLE);
-            ticket.setUserId(null);
-            ticket.setReservedUntil(null);
+            stateMachine.apply(ticket, TicketEvent.EXPIRE);
             ticketRepository.save(ticket);
-            log.warn("Payment failed: reservation expired - ticketId={}", ticketId);
+            log.warn("Start payment failed: reservation expired - ticketId={}", ticketId);
             throw new IllegalStateException("Reservation expired after hold period. Please reserve the ticket again.");
+        }
+
+        stateMachine.apply(ticket, TicketEvent.START_PAYMENT);
+        ticketRepository.save(ticket);
+
+        log.info("Payment started, ticket PENDING: ticketId={}", ticketId);
+        return reservationMapper.toReservationResponse(ticket);
+    }
+
+    @Transactional
+    public ReservationResponse pay(Long ticketId) {
+        TicketEntity ticket = ticketRepository.findByIdForUpdate(ticketId)
+                .orElseThrow(() -> new TicketNotFoundException(ticketId));
+
+        if (ticket.getStatus() == TicketState.PAID) {
+            return reservationMapper.toReservationResponse(ticket);
+        }
+
+        if (ticket.getStatus() != TicketState.PENDING) {
+            log.warn("Payment failed: ticket not in PENDING state - ticketId={}, status={}", ticketId, ticket.getStatus());
+            throw new IllegalStateException("Ticket must be in PENDING payment state. Current status: " + ticket.getStatus());
         }
 
         stateMachine.apply(ticket, TicketEvent.PAY);
         ticketRepository.save(ticket);
 
         log.info("Payment processed: ticketId={}", ticketId);
+        return reservationMapper.toReservationResponse(ticket);
+    }
+
+    @Transactional
+    public ReservationResponse abortPayment(Long ticketId) {
+        TicketEntity ticket = ticketRepository.findByIdForUpdate(ticketId)
+                .orElseThrow(() -> new TicketNotFoundException(ticketId));
+
+        if (ticket.getStatus() == TicketState.RESERVED) {
+            return reservationMapper.toReservationResponse(ticket);
+        }
+
+        if (ticket.getStatus() != TicketState.PENDING) {
+            log.warn("Abort payment failed: ticket not PENDING - ticketId={}, status={}", ticketId, ticket.getStatus());
+            throw new IllegalStateException("Only a pending payment can be aborted. Current status: " + ticket.getStatus());
+        }
+
+        stateMachine.apply(ticket, TicketEvent.ABORT_PAYMENT);
+        ticketRepository.save(ticket);
+
+        log.info("Payment aborted, ticket RESERVED again: ticketId={}", ticketId);
         return reservationMapper.toReservationResponse(ticket);
     }
 

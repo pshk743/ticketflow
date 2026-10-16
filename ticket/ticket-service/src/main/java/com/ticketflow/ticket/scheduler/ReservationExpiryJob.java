@@ -25,7 +25,7 @@ public class ReservationExpiryJob {
     @Scheduled(fixedRate = 60_000)
     @Transactional
     public void releaseExpired() {
-        List<TicketEntity> expired = ticketRepository.findExpiredReservationsForUpdate(
+        List<TicketEntity> expired = ticketRepository.findExpiredByStatusForUpdate(
                 TicketState.RESERVED,
                 LocalDateTime.now()
         );
