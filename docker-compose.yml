@@ -56,6 +56,25 @@ services:
       timeout: 5s
       retries: 5
 
+  postgres-processor:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: processor_db
+      POSTGRES_USER: uservnk
+      POSTGRES_PASSWORD: qwerty
+      POSTGRES_INITDB_ARGS: -c max_connections=200
+    ports:
+      - "5435:5432"
+    networks:
+      - ticketflow-network
+    volumes:
+      - postgres_processor_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U uservnk -d processor_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
   user-service:
     build:
       context: .
@@ -141,9 +160,14 @@ services:
     build:
       context: .
       dockerfile: ./payment-processor/Dockerfile
+    depends_on:
+      postgres-processor:
+        condition: service_healthy
     environment:
       SERVER_PORT: 8083
-      PAYMENT_SUCCESS_RATE: 90
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-processor:5432/processor_db
+      SPRING_DATASOURCE_USERNAME: uservnk
+      SPRING_DATASOURCE_PASSWORD: qwerty
     networks:
       - ticketflow-network
 
@@ -191,3 +215,4 @@ volumes:
   postgres_ticket_data:
   postgres_payment_data:
   postgres_user_data:
+  postgres_processor_data:

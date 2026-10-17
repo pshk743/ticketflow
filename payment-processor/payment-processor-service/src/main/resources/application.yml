@@ -4,6 +4,19 @@ server:
 spring:
   application:
     name: payment-processor-service
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5435/processor_db}
+    username: ${SPRING_DATASOURCE_USERNAME:uservnk}
+    password: ${SPRING_DATASOURCE_PASSWORD:qwerty}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+    show-sql: false
 
 logging:
   level:
