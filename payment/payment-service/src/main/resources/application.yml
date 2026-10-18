@@ -49,6 +49,12 @@ springdoc:
 outbox:
   flush-interval-ms: 60000
 
+app:
+  payment:
+    pending-ttl-minutes: ${PAYMENT_PENDING_TTL_MINUTES:10}
+    reconcile-grace-seconds: ${PAYMENT_RECONCILE_GRACE_SECONDS:30}
+    stale-check-interval-ms: ${PAYMENT_STALE_CHECK_INTERVAL_MS:60000}
+
 logging:
   level:
     com.ticketflow: DEBUG

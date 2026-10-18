@@ -1,45 +1,63 @@
 package com.ticketflow.payment.entity;
 
+import com.ticketflow.payment.enums.PaymentStatus;
 import jakarta.persistence.*;
-import lombok.*;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "transactions")
+@Setter
 @Getter
 @NoArgsConstructor
 @AllArgsConstructor
-@Builder
 public class TransactionEntity {
-    
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
-    
-    @Column(nullable = false)
+
+    @Column(name = "user_id", nullable = false)
     private Long userId;
-    
-    @Column(nullable = false)
+
+    @Column(name = "ticket_id", nullable = false)
     private Long ticketId;
-    
-    @Column(nullable = false)
+
+    @Column(name = "amount", nullable = false)
     private BigDecimal amount;
-    
-    @Column(nullable = false)
+
+    @Column(name = "payment_method", nullable = false)
     private String paymentMethod;
-    
-    @Column(nullable = false)
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status", nullable = false)
+    private PaymentStatus status;
+
+    @Column(name = "success", nullable = false)
     private boolean success;
-    
-    @Column(nullable = false, unique = true)
+
+    @Column(name = "active_ticket_id", unique = true)
+    private Long activeTicketId;
+
+    @Column(name = "idempotency_key", nullable = false, unique = true)
+    private String idempotencyKey;
+
+    @Column(name = "transaction_id", nullable = false, unique = true)
     private String transactionId;
-    
+
     @Column(name = "created_at", nullable = false, updatable = false)
-    private LocalDateTime createdAt;
-    
-    @PrePersist
-    protected void onCreate() {
-        createdAt = LocalDateTime.now();
+    private LocalDateTime createdAt = LocalDateTime.now();
+
+    @Column(name = "updated_at", nullable = false)
+    private LocalDateTime updatedAt = LocalDateTime.now();
+
+    @PreUpdate
+    protected void onUpdate() {
+        updatedAt = LocalDateTime.now();
     }
 }

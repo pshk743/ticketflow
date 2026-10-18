@@ -3,8 +3,6 @@ package com.ticketflow.payment.controller;
 import com.ticketflow.payment.dto.request.PaymentProcessRequest;
 import com.ticketflow.payment.dto.response.PaymentResponse;
 import com.ticketflow.payment.dto.response.TransactionResponse;
-import com.ticketflow.payment.exception.ForbiddenAccessException;
-import com.ticketflow.payment.exception.InvalidPaymentDataException;
 import com.ticketflow.payment.service.PaymentService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -23,19 +21,10 @@ public class PaymentController {
 
     @PostMapping("/process")
     public PaymentResponse processPayment(@Valid @RequestBody PaymentProcessRequest request,
-                                          @RequestHeader(value = "X-User-Id", required = false) Long currentUserId) {
-        Long userId = resolveUserId(currentUserId, request.userId());
-        PaymentProcessRequest effectiveRequest = new PaymentProcessRequest(
-                userId,
-                request.ticketId(),
-                request.amount(),
-                request.paymentMethod()
-        );
-
+                                          @RequestHeader("X-User-Id") Long userId) {
         log.info("Received payment request: userId={}, ticketId={}, amount={}, method={}",
-                effectiveRequest.userId(), effectiveRequest.ticketId(),
-                effectiveRequest.amount(), effectiveRequest.paymentMethod());
-        return paymentService.processPayment(effectiveRequest);
+                userId, request.ticketId(), request.amount(), request.paymentMethod());
+        return paymentService.processPayment(userId, request);
     }
 
     @GetMapping("/{id}")
@@ -48,19 +37,5 @@ public class PaymentController {
     public List<TransactionResponse> getPaymentHistory() {
         log.info("Fetching all transactions");
         return paymentService.getAllTransactions();
-    }
-
-    private Long resolveUserId(Long currentUserId, Long requestUserId) {
-        if (currentUserId != null) {
-            if (requestUserId != null && !currentUserId.equals(requestUserId)) {
-                log.warn("User {} tried to pay as user {}", currentUserId, requestUserId);
-                throw new ForbiddenAccessException("You can only pay with your own account");
-            }
-            return currentUserId;
-        }
-        if (requestUserId == null) {
-            throw new InvalidPaymentDataException("userId is required");
-        }
-        return requestUserId;
     }
 }

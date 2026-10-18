@@ -33,6 +33,13 @@ public class GlobalExceptionHandler {
         error.put("error", ex.getMessage());
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(error);
     }
+
+    @ExceptionHandler(PaymentConflictException.class)
+    public ResponseEntity<Map<String, String>> handlePaymentConflict(PaymentConflictException ex) {
+        Map<String, String> error = new HashMap<>();
+        error.put("error", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(error);
+    }
     
     @ExceptionHandler(DownstreamServiceException.class)
     public ResponseEntity<Map<String, Object>> handleDownstreamService(DownstreamServiceException ex) {

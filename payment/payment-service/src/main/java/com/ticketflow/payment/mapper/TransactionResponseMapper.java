@@ -2,6 +2,7 @@ package com.ticketflow.payment.mapper;
 
 import com.ticketflow.payment.dto.response.TransactionResponse;
 import com.ticketflow.payment.entity.TransactionEntity;
+import com.ticketflow.payment.enums.PaymentStatus;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -12,7 +13,7 @@ public class TransactionResponseMapper {
                 transaction.getTicketId(),
                 transaction.getAmount(),
                 transaction.getPaymentMethod(),
-                transaction.isSuccess(),
+                transaction.getStatus() == PaymentStatus.SUCCESS,
                 transaction.getTransactionId(),
                 transaction.getCreatedAt()
         );

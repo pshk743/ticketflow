@@ -11,7 +11,7 @@ public class PaymentResponseMapper {
         return new PaymentResponse(
                 transaction.getId(),
                 transaction.getTicketId(),
-                transaction.isSuccess() ? "SUCCESS" : "FAILED",
+                transaction.getStatus().name(),
                 transaction.getTransactionId()
         );
     }

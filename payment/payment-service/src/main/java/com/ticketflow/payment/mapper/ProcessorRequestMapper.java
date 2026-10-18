@@ -7,11 +7,12 @@ import org.springframework.stereotype.Component;
 @Component
 public class ProcessorRequestMapper {
 
-    public ProcessPaymentRequest toProcessPaymentRequest(PaymentProcessRequest request) {
+    public ProcessPaymentRequest toProcessPaymentRequest(PaymentProcessRequest request, String idempotencyKey) {
         return new ProcessPaymentRequest(
             request.ticketId(),
             request.amount(),
-            request.paymentMethod()
+            request.paymentMethod(),
+            idempotencyKey
         );
     }
 }
