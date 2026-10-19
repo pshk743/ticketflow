@@ -75,12 +75,10 @@ public class PaymentService {
                 return paymentTransactionService.completeSuccessfulPayment(pending.getId(), response);
             }
 
-            PaymentResponse failed = paymentTransactionService.markFailed(
+            return paymentTransactionService.markFailed(
                     pending.getId(),
                     response.transactionId() != null ? response.transactionId() : "FAILED-" + pending.getId()
             );
-            safeAbortTicket(request.ticketId());
-            return failed;
 
         } catch (DownstreamServiceException e) {
             if (!ticketPaymentStarted) {
@@ -92,9 +90,6 @@ public class PaymentService {
             throw e;
         } catch (PaymentConflictException | ForbiddenAccessException | InvalidPaymentDataException e) {
             paymentTransactionService.markFailed(pending.getId(), "FAILED-" + pending.getId());
-            if (ticketPaymentStarted) {
-                safeAbortTicket(request.ticketId());
-            }
             throw e;
         } catch (Exception e) {
             log.error("Payment processing error: userId={}, ticketId={}, reason={}",
@@ -105,14 +100,6 @@ public class PaymentService {
                 throw new DownstreamServiceException("payment-service", "Payment interrupted, pending reconciliation", e);
             }
             return paymentTransactionService.markFailed(pending.getId(), "FAILED-" + pending.getId());
-        }
-    }
-
-    private void safeAbortTicket(Long ticketId) {
-        try {
-            ticketServiceClient.abortPayment(ticketId);
-        } catch (Exception ex) {
-            log.warn("Failed to abort ticket payment state: ticketId={}, error={}", ticketId, ex.getMessage());
         }
     }
 

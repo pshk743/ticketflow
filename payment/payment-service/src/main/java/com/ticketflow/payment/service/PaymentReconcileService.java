@@ -1,7 +1,6 @@
 package com.ticketflow.payment.service;
 
 import com.ticketflow.payment.client.ProcessorServiceClient;
-import com.ticketflow.payment.client.TicketServiceClient;
 import com.ticketflow.payment.entity.TransactionEntity;
 import com.ticketflow.payment.enums.PaymentStatus;
 import com.ticketflow.payment.exception.DownstreamServiceException;
@@ -24,7 +23,6 @@ public class PaymentReconcileService {
     private final TransactionRepository transactionRepository;
     private final PaymentTransactionService paymentTransactionService;
     private final ProcessorServiceClient processorServiceClient;
-    private final TicketServiceClient ticketServiceClient;
 
     @Value("${app.payment.reconcile-grace-seconds:30}")
     private int reconcileGraceSeconds;
@@ -49,7 +47,6 @@ public class PaymentReconcileService {
             if (!status.found()) {
                 if (tx.getCreatedAt().isBefore(LocalDateTime.now().minusMinutes(pendingTtlMinutes))) {
                     paymentTransactionService.markFailed(tx.getId(), "FAILED-NO-CHARGE-" + tx.getId());
-                    safeAbortTicket(tx.getTicketId());
                     log.info("Reconcile: no charge found, payment failed: txId={}, ticketId={}",
                             tx.getId(), tx.getTicketId());
                 } else {
@@ -72,7 +69,6 @@ public class PaymentReconcileService {
                     tx.getId(),
                     status.transactionId() != null ? status.transactionId() : "FAILED-" + tx.getId()
             );
-            safeAbortTicket(tx.getTicketId());
             log.info("Reconcile: charge failed, payment failed: txId={}, ticketId={}",
                     tx.getId(), tx.getTicketId());
 
@@ -81,14 +77,6 @@ public class PaymentReconcileService {
                     tx.getId(), ex.getMessage());
         } catch (Exception ex) {
             log.warn("Reconcile failed for txId={}: {}", tx.getId(), ex.getMessage());
-        }
-    }
-
-    private void safeAbortTicket(Long ticketId) {
-        try {
-            ticketServiceClient.abortPayment(ticketId);
-        } catch (Exception ex) {
-            log.warn("Reconcile: failed to abort ticket {}: {}", ticketId, ex.getMessage());
         }
     }
 }

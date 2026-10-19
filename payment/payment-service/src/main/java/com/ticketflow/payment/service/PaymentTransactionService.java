@@ -9,6 +9,7 @@ import com.ticketflow.payment.enums.PaymentStatus;
 import com.ticketflow.payment.exception.PaymentConflictException;
 import com.ticketflow.payment.factory.TransactionFactory;
 import com.ticketflow.payment.mapper.PaymentResponseMapper;
+import com.ticketflow.payment.outbox.TicketAbortOutboxHandler;
 import com.ticketflow.payment.outbox.TicketPaidOutboxHandler;
 import com.ticketflow.payment.repository.TransactionRepository;
 import com.ticketflow.payment.statemachine.PaymentStateMachine;
@@ -87,7 +88,11 @@ public class PaymentTransactionService {
         paymentStateMachine.apply(transaction, PaymentEvent.FAIL);
         transactionRepository.save(transaction);
 
-        log.info("Payment marked FAILED: ticketId={}, txId={}", transaction.getTicketId(), transaction.getTransactionId());
+        transactionOutbox.schedule(TicketAbortOutboxHandler.class)
+                .abortPayment(transaction.getTicketId());
+
+        log.info("Payment marked FAILED and ticket abort scheduled via outbox: ticketId={}, txId={}",
+                transaction.getTicketId(), transaction.getTransactionId());
         return paymentResponseMapper.toPaymentResponse(transaction);
     }
 }
