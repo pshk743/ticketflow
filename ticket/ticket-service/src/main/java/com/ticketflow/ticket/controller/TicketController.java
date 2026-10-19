@@ -1,6 +1,5 @@
 package com.ticketflow.ticket.controller;
 
-import com.ticketflow.ticket.dto.request.ReserveTicketRequest;
 import com.ticketflow.ticket.api.dto.response.ReservationResponse;
 import com.ticketflow.ticket.api.dto.response.TicketResponse;
 import com.ticketflow.ticket.service.TicketService;
@@ -24,7 +23,7 @@ public class TicketController {
     @PostMapping("/{id}/reserve")
     public ReservationResponse reserveTicket(@PathVariable("id") Long ticketId,
                                              @RequestHeader("X-User-Id") Long userId) {
-        return ticketService.reserve(ticketId, new ReserveTicketRequest(userId));
+        return ticketService.reserve(ticketId, userId);
     }
 
     @PostMapping("/{id}/payment/start")

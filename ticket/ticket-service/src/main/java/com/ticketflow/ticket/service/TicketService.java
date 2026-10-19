@@ -1,6 +1,5 @@
 package com.ticketflow.ticket.service;
 
-import com.ticketflow.ticket.dto.request.ReserveTicketRequest;
 import com.ticketflow.ticket.api.dto.response.ReservationResponse;
 import com.ticketflow.ticket.api.dto.response.TicketResponse;
 import com.ticketflow.ticket.client.UserServiceClient;
@@ -33,9 +32,9 @@ public class TicketService {
 
     private static final int MINUTES_BEFORE_CONCERT = 10;
 
-    public ReservationResponse reserve(Long ticketId, ReserveTicketRequest request) {
-        userServiceClient.getUserById(request.userId());
-        return ticketReservationService.reserveTicket(ticketId, request.userId());
+    public ReservationResponse reserve(Long ticketId, Long userId) {
+        userServiceClient.getUserById(userId);
+        return ticketReservationService.reserveTicket(ticketId, userId);
     }
 
     @Transactional
