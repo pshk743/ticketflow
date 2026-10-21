@@ -45,7 +45,7 @@ public class PaymentService {
 
         if (!"RESERVED".equals(ticket.status())) {
             log.warn("Payment failed: ticket not reserved - ticketId={}, status={}", request.ticketId(), ticket.status());
-            throw new IllegalStateException("Ticket must be reserved first. Current status: " + ticket.status());
+            throw new PaymentConflictException("Ticket unavailable, id: " + request.ticketId());
         }
 
         if (ticket.userId() == null || !ticket.userId().equals(userId)) {
@@ -57,7 +57,8 @@ public class PaymentService {
         if (ticket.price().compareTo(request.amount()) != 0) {
             log.warn("Payment failed: amount mismatch - expected={}, received={}, ticketId={}",
                     ticket.price(), request.amount(), request.ticketId());
-            throw new IllegalArgumentException("Amount mismatch. Expected: " + ticket.price() + ", received: " + request.amount());
+            throw new InvalidPaymentDataException(
+                    "Amount mismatch. Expected: " + ticket.price() + ", received: " + request.amount());
         }
 
         TransactionEntity pending = paymentTransactionService.createPendingPayment(userId, request);

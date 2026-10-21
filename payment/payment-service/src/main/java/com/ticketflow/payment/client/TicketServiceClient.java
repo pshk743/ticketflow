@@ -34,18 +34,6 @@ public class TicketServiceClient {
         ticketClient.startPayment(ticketId);
     }
 
-    @CircuitBreaker(name = "ticket-service", fallbackMethod = "payForTicketFallback")
-    public void payForTicket(Long ticketId) {
-        log.debug("Updating ticket {} status to PAID", ticketId);
-        ticketClient.payForTicket(ticketId);
-    }
-
-    @CircuitBreaker(name = "ticket-service", fallbackMethod = "abortPaymentFallback")
-    public void abortPayment(Long ticketId) {
-        log.debug("Aborting payment for ticket {}", ticketId);
-        ticketClient.abortPayment(ticketId);
-    }
-
     private TicketResponse getTicketFallback(Long ticketId, Exception ex) {
         log.warn("Ticket service temporarily unavailable for ticketId: {}, error: {}", ticketId, ex.getMessage());
         throw new DownstreamServiceException("ticket-service", "Ticket service temporarily unavailable", ex);
@@ -53,16 +41,6 @@ public class TicketServiceClient {
 
     private void startPaymentFallback(Long ticketId, Exception ex) {
         log.warn("Ticket service temporarily unavailable for startPayment ticketId: {}, error: {}", ticketId, ex.getMessage());
-        throw new DownstreamServiceException("ticket-service", "Ticket service temporarily unavailable", ex);
-    }
-
-    private void payForTicketFallback(Long ticketId, Exception ex) {
-        log.warn("Ticket service temporarily unavailable for ticketId: {}, error: {}", ticketId, ex.getMessage());
-        throw new DownstreamServiceException("ticket-service", "Ticket service temporarily unavailable", ex);
-    }
-
-    private void abortPaymentFallback(Long ticketId, Exception ex) {
-        log.warn("Ticket service temporarily unavailable for abortPayment ticketId: {}, error: {}", ticketId, ex.getMessage());
         throw new DownstreamServiceException("ticket-service", "Ticket service temporarily unavailable", ex);
     }
 }

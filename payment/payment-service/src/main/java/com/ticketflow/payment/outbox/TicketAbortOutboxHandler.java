@@ -1,6 +1,7 @@
 package com.ticketflow.payment.outbox;
 
-import com.ticketflow.payment.client.TicketServiceClient;
+import com.ticketflow.payment.kafka.KafkaTopics;
+import com.ticketflow.payment.kafka.TicketEventProducer;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -10,11 +11,11 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class TicketAbortOutboxHandler {
 
-    private final TicketServiceClient ticketServiceClient;
+    private final TicketEventProducer ticketEventProducer;
 
     public void abortPayment(Long ticketId) {
-        log.info("Outbox: aborting ticket payment - ticketId={}", ticketId);
-        ticketServiceClient.abortPayment(ticketId);
-        log.info("Outbox: ticket payment aborted - ticketId={}", ticketId);
+        log.info("Outbox: publishing ticket ABORT event - ticketId={}", ticketId);
+        ticketEventProducer.send(KafkaTopics.TICKET_ABORT, ticketId);
+        log.info("Outbox: ticket ABORT event published - ticketId={}", ticketId);
     }
 }
