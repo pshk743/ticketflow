@@ -13,27 +13,41 @@ public class TicketPaymentEventListener {
 
     private final TicketService ticketService;
 
-    @KafkaListener(topics = KafkaTopics.TICKET_PAID, groupId = "${spring.kafka.consumer.group-id}")
-    public void onTicketPaid(String payload) {
-        Long ticketId = parseTicketId(payload);
-        log.info("Kafka: received PAID event - ticketId={}", ticketId);
-        ticketService.pay(ticketId);
-        log.info("Kafka: ticket marked PAID - ticketId={}", ticketId);
-    }
+    @KafkaListener(
+            topics = KafkaTopics.TICKET_PAYMENT_EVENTS,
+            groupId = "${spring.kafka.consumer.group-id}",
+            concurrency = "2"
+    )
+    public void onTicketPaymentEvent(String payload) {
+        ParsedEvent event = parse(payload);
+        log.info("Kafka: received {} event - ticketId={}", event.type(), event.ticketId());
 
-    @KafkaListener(topics = KafkaTopics.TICKET_ABORT, groupId = "${spring.kafka.consumer.group-id}")
-    public void onTicketAbort(String payload) {
-        Long ticketId = parseTicketId(payload);
-        log.info("Kafka: received ABORT event - ticketId={}", ticketId);
-        ticketService.abortPayment(ticketId);
-        log.info("Kafka: ticket payment aborted - ticketId={}", ticketId);
-    }
-
-    private Long parseTicketId(String payload) {
-        try {
-            return Long.valueOf(payload.trim());
-        } catch (NumberFormatException ex) {
-            throw new IllegalArgumentException("Invalid ticketId payload: " + payload, ex);
+        switch (event.type()) {
+            case PAID -> {
+                ticketService.pay(event.ticketId());
+                log.info("Kafka: ticket marked PAID - ticketId={}", event.ticketId());
+            }
+            case ABORT -> {
+                ticketService.abortPayment(event.ticketId());
+                log.info("Kafka: ticket payment aborted - ticketId={}", event.ticketId());
+            }
         }
+    }
+
+    private ParsedEvent parse(String payload) {
+        String[] parts = payload.trim().split(":", 2);
+        if (parts.length != 2) {
+            throw new IllegalArgumentException("Invalid ticket payment event payload: " + payload);
+        }
+        try {
+            TicketPaymentEventType type = TicketPaymentEventType.valueOf(parts[0]);
+            Long ticketId = Long.valueOf(parts[1]);
+            return new ParsedEvent(type, ticketId);
+        } catch (RuntimeException ex) {
+            throw new IllegalArgumentException("Invalid ticket payment event payload: " + payload, ex);
+        }
+    }
+
+    private record ParsedEvent(TicketPaymentEventType type, Long ticketId) {
     }
 }

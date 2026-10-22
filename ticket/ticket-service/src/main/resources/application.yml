@@ -7,6 +7,7 @@ spring:
   application:
     name: ticket-service
   kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
     consumer:
       bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
       group-id: ${KAFKA_CONSUMER_GROUP_ID:ticket-service-group}

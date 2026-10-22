@@ -1,7 +1,7 @@
 package com.ticketflow.payment.outbox;
 
-import com.ticketflow.payment.kafka.KafkaTopics;
 import com.ticketflow.payment.kafka.TicketEventProducer;
+import com.ticketflow.payment.kafka.TicketPaymentEventType;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -15,7 +15,7 @@ public class TicketPaidOutboxHandler {
 
     public void markTicketPaid(Long ticketId) {
         log.info("Outbox: publishing ticket PAID event - ticketId={}", ticketId);
-        ticketEventProducer.send(KafkaTopics.TICKET_PAID, ticketId);
+        ticketEventProducer.send(TicketPaymentEventType.PAID, ticketId);
         log.info("Outbox: ticket PAID event published - ticketId={}", ticketId);
     }
 }

@@ -16,14 +16,17 @@ public class TicketEventProducer {
 
     private final KafkaTemplate<String, String> kafkaTemplate;
 
-    public void send(String topic, Long ticketId) {
+    public void send(TicketPaymentEventType type, Long ticketId) {
         String key = String.valueOf(ticketId);
-        String payload = String.valueOf(ticketId);
+        String payload = type.name() + ":" + ticketId;
         try {
-            kafkaTemplate.send(topic, key, payload).get(SEND_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+            kafkaTemplate.send(KafkaTopics.TICKET_PAYMENT_EVENTS, key, payload)
+                    .get(SEND_TIMEOUT_SECONDS, TimeUnit.SECONDS);
         } catch (Exception ex) {
-            log.error("Kafka send failed: topic={}, ticketId={}, error={}", topic, ticketId, ex.getMessage());
-            throw new IllegalStateException("Failed to publish Kafka event to topic " + topic, ex);
+            log.error("Kafka send failed: topic={}, type={}, ticketId={}, error={}",
+                    KafkaTopics.TICKET_PAYMENT_EVENTS, type, ticketId, ex.getMessage());
+            throw new IllegalStateException(
+                    "Failed to publish Kafka event to topic " + KafkaTopics.TICKET_PAYMENT_EVENTS, ex);
         }
     }
 }
