@@ -4,12 +4,10 @@ import com.ticketflow.ticket.api.dto.response.ReservationResponse;
 import com.ticketflow.ticket.api.dto.response.TicketResponse;
 import com.ticketflow.ticket.service.TicketService;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
-@Slf4j
 @RestController
 @RequestMapping("/api/tickets")
 @RequiredArgsConstructor
