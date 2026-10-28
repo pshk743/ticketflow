@@ -1,6 +1,7 @@
 package com.ticketflow.user.controller;
 
 import com.ticketflow.user.dto.request.LoginRequest;
+import com.ticketflow.user.dto.request.RefreshTokenRequest;
 import com.ticketflow.user.dto.request.RegisterRequest;
 import com.ticketflow.user.dto.response.LoginResponse;
 import com.ticketflow.user.dto.response.RegisterResponse;
@@ -29,5 +30,11 @@ public class AuthController {
     public LoginResponse login(@RequestBody LoginRequest request) {
         log.info("Login request for email: {}", request.email());
         return authService.authenticate(request);
+    }
+
+    @PostMapping("/refresh")
+    public LoginResponse refresh(@RequestBody RefreshTokenRequest request) {
+        log.info("Refresh token request");
+        return authService.refresh(request.refreshToken());
     }
 }

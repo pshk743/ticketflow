@@ -10,6 +10,8 @@ public record TicketResponse(
     BigDecimal price,
     String status,
     Long userId,
+    LocalDateTime reservedUntil,
+    Long reservationSecondsLeft,
     LocalDateTime createdAt,
     LocalDateTime updatedAt
 ) {}

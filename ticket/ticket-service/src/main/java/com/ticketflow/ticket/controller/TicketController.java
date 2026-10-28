@@ -7,6 +7,8 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @Slf4j
 @RestController
 @RequestMapping("/api/tickets")
@@ -14,6 +16,11 @@ import org.springframework.web.bind.annotation.*;
 public class TicketController {
 
     private final TicketService ticketService;
+
+    @GetMapping("/mine")
+    public List<TicketResponse> myTickets(@RequestHeader("X-User-Id") Long userId) {
+        return ticketService.getMyTickets(userId);
+    }
 
     @GetMapping("/{id}")
     public TicketResponse getTicket(@PathVariable("id") Long id) {

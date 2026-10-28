@@ -24,7 +24,11 @@ public class JwtAuthFilter implements GlobalFilter {
     @Value("${jwt.secret}")
     private String secret;
 
-    private static final List<String> PUBLIC_PATHS = List.of("/api/auth/login", "/api/auth/register");
+    private static final List<String> PUBLIC_PATHS = List.of(
+            "/api/auth/login",
+            "/api/auth/register",
+            "/api/auth/refresh"
+    );
 
     @Override
     public Mono<Void> filter(ServerWebExchange exchange, GatewayFilterChain chain) {
@@ -38,10 +42,21 @@ public class JwtAuthFilter implements GlobalFilter {
                 })
                 .build();
 
+        if (exchange.getRequest().getMethod() != null
+                && "OPTIONS".equalsIgnoreCase(exchange.getRequest().getMethod().name())) {
+            return chain.filter(exchange.mutate().request(cleanedRequest).build());
+        }
+
         boolean isPublic = PUBLIC_PATHS.stream()
                 .anyMatch(publicPath -> path.startsWith(publicPath));
 
-        if (isPublic) {
+        boolean isPublicConcertRead = "GET".equalsIgnoreCase(
+                exchange.getRequest().getMethod() != null
+                        ? exchange.getRequest().getMethod().name()
+                        : "")
+                && path.startsWith("/api/concerts");
+
+        if (isPublic || isPublicConcertRead) {
             log.info("Public path accessed: {}", path);
             return chain.filter(exchange.mutate().request(cleanedRequest).build());
         }
@@ -62,6 +77,13 @@ public class JwtAuthFilter implements GlobalFilter {
                     .build()
                     .parseSignedClaims(token)
                     .getPayload();
+
+            Object tokenType = claims.get("type");
+            if (tokenType != null && !"access".equals(tokenType)) {
+                log.warn("Unauthorized access: non-access token used for path: {}", path);
+                exchange.getResponse().setStatusCode(HttpStatus.UNAUTHORIZED);
+                return exchange.getResponse().setComplete();
+            }
 
             Long userId = Long.parseLong(claims.getSubject());
             String username = (String) claims.get("username");

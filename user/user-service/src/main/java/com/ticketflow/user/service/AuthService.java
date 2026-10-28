@@ -13,6 +13,7 @@ import com.ticketflow.user.mapper.RegisterResponseMapper;
 import com.ticketflow.user.mapper.LoginResponseMapper;
 import com.ticketflow.user.mapper.JwtTokenMapper;
 import com.ticketflow.user.repository.UserRepository;
+import com.ticketflow.user.security.JwtUtil;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -30,6 +31,7 @@ public class AuthService {
     private final RegisterResponseMapper registerResponseMapper;
     private final LoginResponseMapper loginResponseMapper;
     private final JwtTokenMapper jwtTokenMapper;
+    private final JwtUtil jwtUtil;
     
     @Transactional
     public RegisterResponse register(RegisterRequest request) {
@@ -66,6 +68,21 @@ public class AuthService {
         
         log.info("User logged in: {}", request.email());
         JwtTokenPairResponse tokenPair = jwtTokenMapper.toJwtTokenPairResponse(user.getId(), user.getUsername(), user.getEmail());
+        return loginResponseMapper.toLoginResponse(tokenPair, user);
+    }
+
+    @Transactional(readOnly = true)
+    public LoginResponse refresh(String refreshToken) {
+        Long userId = jwtUtil.getUserIdFromRefreshToken(refreshToken);
+        UserEntity user = userRepository.findById(userId)
+            .orElseThrow(() -> {
+                log.warn("Refresh failed: user not found - {}", userId);
+                return new InvalidCredentialsException("Invalid or expired refresh token");
+            });
+
+        log.info("Tokens refreshed for user: {}", user.getEmail());
+        JwtTokenPairResponse tokenPair = jwtTokenMapper.toJwtTokenPairResponse(
+                user.getId(), user.getUsername(), user.getEmail());
         return loginResponseMapper.toLoginResponse(tokenPair, user);
     }
 }

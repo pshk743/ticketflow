@@ -40,7 +40,7 @@ spring:
         - id: ticket-service
           uri: lb://ticket-service
           predicates:
-            - Path=/api/tickets/*,/api/tickets/*/reserve,/api/tickets/*/cancel,/api/concerts/**
+            - Path=/api/tickets/mine,/api/tickets/*,/api/tickets/*/reserve,/api/tickets/*/cancel,/api/concerts/**
           filters:
             - name: CircuitBreaker
               args:
@@ -76,7 +76,7 @@ eureka:
 jwt:
   secret: ${JWT_SECRET:your-super-secret-key-make-it-long-at-least-256-bits}
   access-token-expiration-ms: ${JWT_ACCESS_TOKEN_EXPIRATION_MS:3600000}
-  refresh-token-expiration-ms: ${JWT_REFRESH_TOKEN_EXPIRATION_MS:604800000}
+  refresh-token-expiration-ms: ${JWT_REFRESH_TOKEN_EXPIRATION_MS:86400000}
 
 logging:
   level:

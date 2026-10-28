@@ -17,6 +17,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Slf4j
 @Service
@@ -131,6 +132,13 @@ public class TicketService {
         TicketEntity ticket = ticketRepository.findByIdWithConcert(ticketId)
                 .orElseThrow(() -> new TicketNotFoundException(ticketId));
         return ticketMapper.toTicketResponse(ticket);
+    }
+
+    @Transactional(readOnly = true)
+    public List<TicketResponse> getMyTickets(Long userId) {
+        return ticketRepository.findByUserIdWithConcert(userId).stream()
+                .map(ticketMapper::toTicketResponse)
+                .toList();
     }
 
     private boolean isWithinMinutesBefore(LocalDateTime eventDate, int minutes) {

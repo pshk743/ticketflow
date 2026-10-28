@@ -35,4 +35,12 @@ public interface TicketRepository extends JpaRepository<TicketEntity, Long> {
     long countByConcertIdAndStatus(Long concertId, TicketState status);
     
     boolean existsByConcertId(Long concertId);
+
+    @Query("""
+        SELECT t FROM TicketEntity t JOIN FETCH t.concert
+         WHERE t.userId = :userId
+         ORDER BY t.updatedAt DESC
+        """)
+    List<TicketEntity> findByUserIdWithConcert(@Param("userId") Long userId);
 }
+    

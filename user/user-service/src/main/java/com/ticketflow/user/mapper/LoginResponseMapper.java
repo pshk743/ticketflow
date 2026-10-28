@@ -11,6 +11,7 @@ public class LoginResponseMapper {
     public LoginResponse toLoginResponse(JwtTokenPairResponse tokenPair, UserEntity entity) {
         return new LoginResponse(
                 tokenPair.accessToken(),
+                tokenPair.refreshToken(),
                 entity.getId(),
                 entity.getUsername()
         );
